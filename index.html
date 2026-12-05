@@ -3,88 +3,195 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Saxo Alto — Atlas Interactivo</title>
-  <!-- Conectamos nuestra hoja de estilos (la apariencia visual) -->
+  <title>Saxofón Alto · Atlas Interactivo</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- 1. BARRA SUPERIOR (Encabezado de la aplicación) -->
-  <header class="topbar">
-    <div class="topbar__brand">
-      <span class="topbar__eyebrow">Instrumento en Mi♭ (Eb)</span>
-      <h1 class="topbar__title">Saxofón Alto · Atlas Interactivo</h1>
-    </div>
-    <div class="topbar__meta">
-      <span class="badge">Modo Informativo</span>
-      <span class="version">v0.1 · Commit 1</span>
-    </div>
-  </header>
+  <!-- Filtro óptico iOS Liquid Glass (deformación suave en bordes curvos) -->
+  <svg class="svg-defs" width="0" height="0" aria-hidden="true">
+    <defs>
+      <filter
+        id="ios-liquid-glass"
+        x="0%"
+        y="0%"
+        width="100%"
+        height="100%"
+        color-interpolation-filters="sRGB"
+      >
+        <feImage
+          id="liquid-glass-map"
+          x="0"
+          y="0"
+          width="100%"
+          height="100%"
+          preserveAspectRatio="none"
+          result="dispMap"
+        />
+        <feDisplacementMap
+          in="SourceGraphic"
+          in2="dispMap"
+          scale="28"
+          xChannelSelector="R"
+          yChannelSelector="G"
+          result="refracted"
+        />
+      </filter>
+    </defs>
+  </svg>
 
-  <!-- 2. CONTENIDO PRINCIPAL (Dividido en 2 columnas: Escenario + Panel de información) -->
-  <main class="workspace">
-    <!-- Columna izquierda: Área central del instrumento -->
-    <section class="stage" aria-label="Área interactiva del saxofón alto">
-      <div class="stage__header">
-        <h2>Anatomía del Instrumento</h2>
-        <p>Seleccioná una sección para explorar su fisonomía y el recorrido del aire.</p>
+  <!-- Lienzo fullscreen sin paneles preabiertos -->
+  <main id="viewport" class="viewport" aria-label="Visualización interactiva del saxofón alto">
+    <!-- Escenario fotográfico desenfocado de estudio de música de los años 80 con biblioteca y lámparas cálidas -->
+    <div id="studio-backdrop" class="studio-backdrop" aria-hidden="true"></div>
+    <div class="studio-vignette" aria-hidden="true"></div>
+
+    <!-- Escenario WebGL en tiempo real -->
+    <div id="sax-canvas-host" class="sax-canvas-host" aria-label="Saxofón alto interactivo"></div>
+
+    <!-- Título editorial escalonado (Nohemi) -->
+    <header class="editorial-title" aria-label="Título principal">
+      <div class="stagger-word" aria-label="Saxofón">
+        <span class="ch ch-1">S</span>
+        <span class="ch ch-2">a</span>
+        <span class="ch ch-3">x</span>
+        <span class="ch ch-4">o</span>
+        <span class="ch ch-5">f</span>
+        <span class="ch ch-6">ó</span>
+        <span class="ch ch-7">n</span>
       </div>
-
-      <!-- Espacio reservado donde en el Commit 2 colocaremos el dibujo SVG interactivo -->
-      <div class="stage__canvas">
-        <div class="placeholder-sax">
-          <div class="placeholder-sax__tag">Próximo paso · Commit 2</div>
-          <h3>Diagrama SVG Interactivo del Saxofón Alto</h3>
-          <p>
-            Acá irá la silueta interactiva del instrumento y la animación del flujo del aire.
-            Mientras tanto, ya podés recorrer las 4 grandes secciones usando los botones de abajo.
-          </p>
-        </div>
-
-        <!-- Botones generados dinámicamente desde data/anatomia.js por app.js -->
-        <nav id="parts-nav" class="parts-nav" aria-label="Partes del saxofón alto"></nav>
+      <div class="editorial-sub">
+        <span class="bubble-tag bubble-tag--yellow">Alto · Mi♭</span>
+        <span class="editorial-hint">Mantené apretado para rotar · Rueda para zoom · Clic en llaves</span>
       </div>
-    </section>
+    </header>
 
-    <!-- Columna derecha: Ficha técnica detallada de la parte elegida -->
-    <aside class="info-panel" aria-live="polite">
-      <span id="info-order" class="info-panel__order">SECCIÓN 01</span>
-      <h2 id="info-title" class="info-panel__title">Cargando...</h2>
-      <p id="info-subtitle" class="info-panel__subtitle"></p>
+    <!-- Botones flotantes — Costado izquierdo -->
+    <nav class="side-rail side-rail--left" aria-label="Partes del saxofón">
+      <div id="rail-parts" class="rail-group"></div>
 
-      <div class="info-card">
-        <h3>¿Qué es y qué función cumple?</h3>
-        <p id="info-summary"></p>
-      </div>
+      <div class="rail-divider" aria-hidden="true"></div>
 
-      <div class="info-card info-card--accent">
-        <h3>Flujo del aire en esta zona</h3>
-        <p id="info-airflow"></p>
-      </div>
+      <button
+        id="btn-fisonomia"
+        type="button"
+        class="bubble-btn"
+        aria-expanded="false"
+        title="Fisonomía y sonido particular"
+      >
+        <span class="bubble-btn__icon bubble-btn__icon--pink">i</span>
+        <span class="bubble-btn__label">Fisonomía</span>
+      </button>
+    </nav>
 
-      <div class="info-grid">
-        <div class="info-mini">
-          <span class="info-mini__label">Material habitual</span>
-          <strong id="info-material"></strong>
-        </div>
-        <div class="info-mini">
-          <span class="info-mini__label">Dato de fisonomía</span>
-          <p id="info-fact"></p>
-        </div>
+    <!-- Botones flotantes — Costado derecho -->
+    <aside class="side-rail side-rail--right" aria-label="Controles de simulación y cámara">
+      <button
+        id="btn-airflow"
+        type="button"
+        class="bubble-btn bubble-btn--airflow"
+        aria-pressed="false"
+        title="Visualizar el flujo del aire por cada hueco"
+      >
+        <span class="bubble-btn__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M3 8h11a3 3 0 1 0-3-3" />
+            <path d="M3 12h15a3 3 0 1 1-3 3" />
+            <path d="M3 16h8" />
+          </svg>
+        </span>
+        <span class="bubble-btn__label">Flujo del aire</span>
+      </button>
+
+      <button
+        id="btn-mechanics"
+        type="button"
+        class="bubble-btn"
+        aria-expanded="false"
+        title="Mover llaves, zapatillas y probar notas"
+      >
+        <span class="bubble-btn__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+            <circle cx="8" cy="7" r="2.6" />
+            <circle cx="16" cy="12" r="2.6" />
+            <circle cx="9" cy="17" r="2.6" />
+            <path d="M10.6 7H20M4 12h9.4M11.6 17H20" />
+          </svg>
+        </span>
+        <span class="bubble-btn__label">Llaves y huecos</span>
+      </button>
+
+      <div class="zoom-capsule liquid-glass" role="group" aria-label="Controles de zoom y perspectiva">
+        <button id="btn-zoom-in" type="button" class="zoom-btn" title="Acercar zoom (+)">+</button>
+        <button id="btn-zoom-out" type="button" class="zoom-btn" title="Alejar zoom (−)">−</button>
+        <button id="btn-reset-view" type="button" class="zoom-btn" title="Restablecer perspectiva (doble clic)">↺</button>
       </div>
     </aside>
+
+    <!-- Cápsulas satélite periféricas alrededor del instrumento (solo visibles con Flujo del aire activo) -->
+    <aside id="sat-explain" class="sat-card sat-card--top-right liquid-glass" hidden aria-live="polite">
+      <div class="sat-header">
+        <span id="sat-badge" class="bubble-tag bubble-tag--pink">Flujo de aire</span>
+        <strong id="sat-title" class="sat-title">Sol (G)</strong>
+      </div>
+      <p id="sat-desc" class="sat-desc"></p>
+    </aside>
+
+    <aside id="sat-column" class="sat-card sat-card--bottom-left liquid-glass" hidden aria-live="polite">
+      <div class="sat-header">
+        <span class="sat-kicker">Columna vibrante</span>
+        <span id="sat-pct" class="sat-pill">45%</span>
+      </div>
+      <div class="column-meter__track">
+        <div id="sat-bar" class="column-meter__fill" style="width: 45%"></div>
+      </div>
+      <div class="column-meter__labels">
+        <span>Boquilla</span>
+        <span id="sat-hole">Escape: Fa</span>
+        <span>Campana</span>
+      </div>
+    </aside>
+
+    <aside id="sat-wave" class="sat-card sat-card--bottom-right liquid-glass" hidden aria-live="polite">
+      <div class="sat-header">
+        <span class="sat-kicker">Vibración acústica</span>
+        <span id="sat-register" class="sat-pill sat-pill--yellow">Fundamental</span>
+      </div>
+      <div class="wave-scope" aria-hidden="true">
+        <svg viewBox="0 0 180 34" width="180" height="34">
+          <path id="sat-wave-path" d="M 0 17 Q 22 3 45 17 T 90 17 T 135 17 T 180 17" />
+        </svg>
+      </div>
+    </aside>
+
+    <!-- Panel informativo flotante iOS Liquid Glass (cerrado por defecto) -->
+    <section
+      id="info-drawer"
+      class="info-drawer liquid-glass"
+      aria-live="polite"
+      aria-hidden="true"
+    >
+      <div class="info-drawer__top">
+        <span id="drawer-kicker" class="bubble-tag bubble-tag--yellow">Zona 01</span>
+        <button
+          id="btn-close-drawer"
+          type="button"
+          class="close-bubble"
+          aria-label="Cerrar panel"
+          title="Cerrar (Esc)"
+        >
+          ×
+        </button>
+      </div>
+
+      <div id="drawer-body" class="info-drawer__body"></div>
+    </section>
   </main>
 
-  <!-- 3. PIE DE PÁGINA -->
-  <footer class="footer">
-    <span>Proyecto educativo · Construido iteración a iteración con Git</span>
-    <span>Tip: presioná <strong>F12</strong> para abrir la consola de desarrollo</span>
-  </footer>
-
-  <!--
-    Cargamos primero los datos (anatomia.js) y luego la lógica (app.js).
-    El orden importa: app.js necesita leer los datos que define anatomia.js.
-  -->
+  <script src="libs/three.min.js"></script>
+  <script src="assets/env/studioEnvData.js"></script>
+  <script src="js/liquidGlass.js"></script>
   <script src="data/anatomia.js"></script>
+  <script src="js/sax3d.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
