@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Saxo Alto — Atlas Interactivo</title>
+  <!-- Conectamos nuestra hoja de estilos (la apariencia visual) -->
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- 1. BARRA SUPERIOR (Encabezado de la aplicación) -->
+  <header class="topbar">
+    <div class="topbar__brand">
+      <span class="topbar__eyebrow">Instrumento en Mi♭ (Eb)</span>
+      <h1 class="topbar__title">Saxofón Alto · Atlas Interactivo</h1>
+    </div>
+    <div class="topbar__meta">
+      <span class="badge">Modo Informativo</span>
+      <span class="version">v0.1 · Commit 1</span>
+    </div>
+  </header>
+
+  <!-- 2. CONTENIDO PRINCIPAL (Dividido en 2 columnas: Escenario + Panel de información) -->
+  <main class="workspace">
+    <!-- Columna izquierda: Área central del instrumento -->
+    <section class="stage" aria-label="Área interactiva del saxofón alto">
+      <div class="stage__header">
+        <h2>Anatomía del Instrumento</h2>
+        <p>Seleccioná una sección para explorar su fisonomía y el recorrido del aire.</p>
+      </div>
+
+      <!-- Espacio reservado donde en el Commit 2 colocaremos el dibujo SVG interactivo -->
+      <div class="stage__canvas">
+        <div class="placeholder-sax">
+          <div class="placeholder-sax__tag">Próximo paso · Commit 2</div>
+          <h3>Diagrama SVG Interactivo del Saxofón Alto</h3>
+          <p>
+            Acá irá la silueta interactiva del instrumento y la animación del flujo del aire.
+            Mientras tanto, ya podés recorrer las 4 grandes secciones usando los botones de abajo.
+          </p>
+        </div>
+
+        <!-- Botones generados dinámicamente desde data/anatomia.js por app.js -->
+        <nav id="parts-nav" class="parts-nav" aria-label="Partes del saxofón alto"></nav>
+      </div>
+    </section>
+
+    <!-- Columna derecha: Ficha técnica detallada de la parte elegida -->
+    <aside class="info-panel" aria-live="polite">
+      <span id="info-order" class="info-panel__order">SECCIÓN 01</span>
+      <h2 id="info-title" class="info-panel__title">Cargando...</h2>
+      <p id="info-subtitle" class="info-panel__subtitle"></p>
+
+      <div class="info-card">
+        <h3>¿Qué es y qué función cumple?</h3>
+        <p id="info-summary"></p>
+      </div>
+
+      <div class="info-card info-card--accent">
+        <h3>Flujo del aire en esta zona</h3>
+        <p id="info-airflow"></p>
+      </div>
+
+      <div class="info-grid">
+        <div class="info-mini">
+          <span class="info-mini__label">Material habitual</span>
+          <strong id="info-material"></strong>
+        </div>
+        <div class="info-mini">
+          <span class="info-mini__label">Dato de fisonomía</span>
+          <p id="info-fact"></p>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- 3. PIE DE PÁGINA -->
+  <footer class="footer">
+    <span>Proyecto educativo · Construido iteración a iteración con Git</span>
+    <span>Tip: presioná <strong>F12</strong> para abrir la consola de desarrollo</span>
+  </footer>
+
+  <!--
+    Cargamos primero los datos (anatomia.js) y luego la lógica (app.js).
+    El orden importa: app.js necesita leer los datos que define anatomia.js.
+  -->
+  <script src="data/anatomia.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

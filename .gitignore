@@ -1,0 +1,12 @@
+# Archivos del sistema operativo (Windows / macOS) que no aportan al código
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Archivos temporales o respaldos automáticos
+*.tmp
+*.bak
+*.log
+
+# Carpeta de configuración personal de VS Code (opcional)
+.vscode/

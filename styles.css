@@ -1,0 +1,352 @@
+/* ==========================================================================
+   1. VARIABLES DE COLOR Y TIPOGRAFÍA
+   Cambiar un color acá actualiza toda la aplicación automáticamente.
+   ========================================================================== */
+:root {
+  --bg-main: #111317;          /* Fondo oscuro estilo estudio */
+  --bg-surface: #1a1e25;       /* Tarjetas y paneles */
+  --bg-surface-hover: #232833; /* Fondo al pasar el mouse */
+  --border-subtle: #2b313e;    /* Líneas divisorias suaves */
+
+  --brass: #dca843;            /* Dorado latón (color protagonista del saxo) */
+  --brass-soft: rgba(220, 168, 67, 0.14);
+  --air-cyan: #58c4dd;         /* Celeste para representar el flujo del aire */
+  --air-soft: rgba(88, 196, 221, 0.12);
+
+  --text-primary: #f4f1ea;     /* Texto principal claro */
+  --text-muted: #a6adbb;       /* Texto secundario */
+
+  --radius: 14px;
+  --font-sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+/* ==========================================================================
+   2. RESET BÁSICO (Normaliza márgenes y tamaños en todos los navegadores)
+   ========================================================================== */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(circle at top left, #1c2029, var(--bg-main) 55%);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  line-height: 1.55;
+}
+
+/* ==========================================================================
+   3. BARRA SUPERIOR
+   ========================================================================== */
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 28px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: rgba(17, 19, 23, 0.85);
+}
+
+.topbar__eyebrow {
+  display: block;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--brass);
+  font-weight: 600;
+}
+
+.topbar__title {
+  font-size: 1.3rem;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.topbar__meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.badge {
+  background: var(--brass-soft);
+  color: var(--brass);
+  border: 1px solid rgba(220, 168, 67, 0.35);
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.version {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* ==========================================================================
+   4. ÁREA PRINCIPAL (2 COLUMNAS: ESCENARIO + PANEL DE INFORMACIÓN)
+   ========================================================================== */
+.workspace {
+  flex: 1;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 28px;
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 24px;
+}
+
+.stage,
+.info-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  padding: 24px;
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.stage__header h2 {
+  font-size: 1.15rem;
+  margin-bottom: 4px;
+}
+
+.stage__header p {
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+.stage__canvas {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.placeholder-sax {
+  flex: 1;
+  min-height: 260px;
+  border: 1px dashed rgba(220, 168, 67, 0.4);
+  border-radius: 12px;
+  background: linear-gradient(160deg, rgba(220, 168, 67, 0.06), rgba(88, 196, 221, 0.04));
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.placeholder-sax__tag {
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--air-cyan);
+  background: var(--air-soft);
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.placeholder-sax h3 {
+  font-size: 1.15rem;
+}
+
+.placeholder-sax p {
+  max-width: 440px;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+/* ==========================================================================
+   5. BOTONES DE NAVEGACIÓN POR PARTES DEL SAXOFÓN
+   ========================================================================== */
+.parts-nav {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.part-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  text-align: left;
+  background: var(--bg-main);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
+  font-family: inherit;
+}
+
+.part-btn:hover {
+  background: var(--bg-surface-hover);
+  border-color: rgba(220, 168, 67, 0.55);
+  transform: translateY(-1px);
+}
+
+.part-btn.is-active {
+  background: var(--brass-soft);
+  border-color: var(--brass);
+}
+
+.part-btn__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--brass);
+  font-size: 0.8rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.part-btn__name {
+  display: block;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.part-btn__role {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* ==========================================================================
+   6. PANEL DERECHO DE INFORMACIÓN
+   ========================================================================== */
+.info-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.info-panel__order {
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--brass);
+  font-weight: 700;
+}
+
+.info-panel__title {
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.info-panel__subtitle {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  margin-top: -8px;
+}
+
+.info-card {
+  background: var(--bg-main);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 16px;
+}
+
+.info-card--accent {
+  border-color: rgba(88, 196, 221, 0.35);
+  background: linear-gradient(135deg, rgba(88, 196, 221, 0.08), var(--bg-main));
+}
+
+.info-card h3 {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--brass);
+  margin-bottom: 6px;
+}
+
+.info-card--accent h3 {
+  color: var(--air-cyan);
+}
+
+.info-card p {
+  font-size: 0.94rem;
+  color: var(--text-primary);
+}
+
+.info-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.info-mini {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 14px;
+}
+
+.info-mini__label {
+  display: block;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.info-mini strong {
+  font-size: 0.94rem;
+  color: var(--text-primary);
+}
+
+.info-mini p {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+/* ==========================================================================
+   7. PIE DE PÁGINA Y ADAPTACIÓN A PANTALLAS CHICAS
+   ========================================================================== */
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 28px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+@media (max-width: 900px) {
+  .workspace {
+    grid-template-columns: 1fr;
+    padding: 18px;
+  }
+
+  .parts-nav {
+    grid-template-columns: 1fr;
+  }
+
+  .topbar,
+  .footer {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
