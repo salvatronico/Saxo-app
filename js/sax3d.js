@@ -554,22 +554,20 @@
       this.container = container;
       this.callbacks = callbacks || {};
 
-      this.cameraState = {
-        yaw: 0.22,
-        pitch: 0.03,
-        dist: 13.4,
-        targetX: 0.28,
-        targetY: 0.35,
-        targetZ: 0
-      };
-      this.targetCamera = Object.assign({}, this.cameraState);
-      this.defaultCamera = Object.assign({}, this.cameraState);
+      this.defaultCamera = this._computeDefaultCamera();
+      this.cameraState = Object.assign({}, this.defaultCamera);
+      this.targetCamera = Object.assign({}, this.defaultCamera);
 
       this.isDragging = false;
       this.dragMoved = false;
       this.pointerDownPos = { x: 0, y: 0 };
       this.lastPointer = { x: 0, y: 0 };
-      this.drawerOffset = 0;
+      this.activePointers = new Map();
+      this.prevPinchDist = null;
+      this.isPinching = false;
+      this.drawerOffsetX = 0;
+      this.drawerOffsetY = 0;
+      this.isDrawerOpen = false;
 
       this.airflowOn = false;
       this.selectedPart = null;
@@ -2206,16 +2204,57 @@
       this.selectedPart = null;
     }
 
+    _computeDefaultCamera() {
+      const w = (this.container && this.container.clientWidth) || window.innerWidth;
+      const h = (this.container && this.container.clientHeight) || window.innerHeight;
+      const aspect = w / Math.max(1, h);
+
+      // En móviles verticales alejamos levemente la cámara para que entre boquilla y campana completas
+      const isPortrait = aspect < 0.88;
+      const dist = isPortrait
+        ? Math.min(20.5, Math.max(15.2, 13.4 * (0.94 / Math.max(0.46, aspect))))
+        : 13.4;
+
+      return {
+        yaw: 0.22,
+        pitch: 0.03,
+        dist,
+        targetX: isPortrait ? 0.22 : 0.28,
+        targetY: isPortrait ? 0.22 : 0.35,
+        targetZ: 0
+      };
+    }
+
+    _updateDrawerOffsets() {
+      const w = (this.container && this.container.clientWidth) || window.innerWidth;
+      const h = (this.container && this.container.clientHeight) || window.innerHeight;
+      const isMobileBottomSheet = w <= 900 && h > 540;
+
+      if (!this.isDrawerOpen) {
+        this.drawerOffsetX = 0;
+        this.drawerOffsetY = 0;
+      } else if (isMobileBottomSheet) {
+        // En celular vertical el panel sale desde abajo: subimos el saxo para que siga visible
+        this.drawerOffsetX = 0;
+        this.drawerOffsetY = -1.85;
+      } else {
+        this.drawerOffsetX = 1.1;
+        this.drawerOffsetY = 0;
+      }
+    }
+
     resetView() {
+      this.defaultCamera = this._computeDefaultCamera();
       Object.assign(this.targetCamera, this.defaultCamera);
     }
 
     zoomBy(delta) {
-      this.targetCamera.dist = Math.max(3.2, Math.min(20, this.targetCamera.dist + delta));
+      this.targetCamera.dist = Math.max(3.2, Math.min(23, this.targetCamera.dist + delta));
     }
 
     setDrawerOpen(isOpen) {
-      this.drawerOffset = isOpen ? 1.1 : 0;
+      this.isDrawerOpen = Boolean(isOpen);
+      this._updateDrawerOffsets();
     }
 
     _clearActiveHighlight() {
@@ -2258,31 +2297,61 @@
     }
 
     /* ----------------------------------------------------------------------
-       7. CONTROLES DE CÁMARA Y CLICS
+       7. CONTROLES DE CÁMARA (mouse + 1 dedo rotar + 2 dedos pinch-to-zoom)
        ---------------------------------------------------------------------- */
     _bindEvents() {
       const dom = this.renderer.domElement;
 
       dom.addEventListener("pointerdown", (e) => {
-        if (e.button !== 0) return;
-        this.isDragging = true;
-        this.dragMoved = false;
-        this.pointerDownPos = { x: e.clientX, y: e.clientY };
-        this.lastPointer = { x: e.clientX, y: e.clientY };
-        dom.style.cursor = "grabbing";
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+
+        this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (this.activePointers.size === 1) {
+          this.isDragging = true;
+          this.isPinching = false;
+          this.dragMoved = false;
+          this.pointerDownPos = { x: e.clientX, y: e.clientY };
+          this.lastPointer = { x: e.clientX, y: e.clientY };
+          dom.style.cursor = "grabbing";
+        } else if (this.activePointers.size === 2) {
+          // Dos dedos activos: pasamos a modo zoom táctil (pinch)
+          this.isPinching = true;
+          this.isDragging = false;
+          this.dragMoved = true;
+          const pts = Array.from(this.activePointers.values());
+          this.prevPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        }
       });
 
       window.addEventListener("pointermove", (e) => {
-        if (this.isDragging) {
+        if (this.activePointers.has(e.pointerId)) {
+          this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        }
+
+        // Gesto pinch con 2 dedos para acercar o alejar en celulares y tablets
+        if (this.isPinching && this.activePointers.size === 2) {
+          const pts = Array.from(this.activePointers.values());
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          if (this.prevPinchDist !== null) {
+            const delta = (this.prevPinchDist - dist) * 0.045;
+            this.zoomBy(delta);
+          }
+          this.prevPinchDist = dist;
+          return;
+        }
+
+        if (this.isDragging && this.activePointers.size === 1) {
           const dx = e.clientX - this.lastPointer.x;
           const dy = e.clientY - this.lastPointer.y;
           this.lastPointer = { x: e.clientX, y: e.clientY };
 
+          const threshold = e.pointerType === "touch" ? 9 : 5;
           if (
             Math.hypot(
               e.clientX - this.pointerDownPos.x,
               e.clientY - this.pointerDownPos.y
-            ) > 5
+            ) > threshold
           ) {
             this.dragMoved = true;
           }
@@ -2295,18 +2364,38 @@
           return;
         }
 
-        const hit = this._raycast(e);
-        this.hoveredKeyId =
-          hit && hit.object.userData.keyId ? hit.object.userData.keyId : null;
-        dom.style.cursor = hit ? "pointer" : "grab";
+        if (e.pointerType === "mouse") {
+          const hit = this._raycast(e);
+          this.hoveredKeyId =
+            hit && hit.object.userData.keyId ? hit.object.userData.keyId : null;
+          dom.style.cursor = hit ? "pointer" : "grab";
+        }
       });
 
-      window.addEventListener("pointerup", (e) => {
-        if (!this.isDragging) return;
+      const handlePointerEnd = (e) => {
+        const wasSingleTap =
+          this.isDragging && !this.isPinching && !this.dragMoved && this.activePointers.size === 1;
+
+        this.activePointers.delete(e.pointerId);
+
+        if (this.activePointers.size < 2) {
+          this.isPinching = false;
+          this.prevPinchDist = null;
+        }
+
+        if (this.activePointers.size === 1) {
+          // Si levantó un dedo después del pinch, retoma suavemente el arrastre sin saltos
+          const remaining = Array.from(this.activePointers.values())[0];
+          this.lastPointer = { x: remaining.x, y: remaining.y };
+          this.isDragging = true;
+          this.dragMoved = true;
+          return;
+        }
+
         this.isDragging = false;
         dom.style.cursor = "grab";
 
-        if (!this.dragMoved) {
+        if (wasSingleTap) {
           const hit = this._raycast(e);
           if (hit) {
             const { partId, keyId } = hit.object.userData;
@@ -2319,7 +2408,10 @@
             this.callbacks.onEmptyClick();
           }
         }
-      });
+      };
+
+      window.addEventListener("pointerup", handlePointerEnd);
+      window.addEventListener("pointercancel", handlePointerEnd);
 
       dom.addEventListener(
         "wheel",
@@ -2340,6 +2432,13 @@
         this.camera.aspect = w / h;
         this.camera.updateProjectionMatrix();
         this.renderer.setSize(w, h);
+        this.defaultCamera = this._computeDefaultCamera();
+        this._updateDrawerOffsets();
+        if (!this.selectedPart) {
+          this.targetCamera.dist = this.defaultCamera.dist;
+          this.targetCamera.targetX = this.defaultCamera.targetX;
+          this.targetCamera.targetY = this.defaultCamera.targetY;
+        }
       });
     }
 
@@ -2366,9 +2465,9 @@
       this.cameraState.pitch += (this.targetCamera.pitch - this.cameraState.pitch) * ease;
       this.cameraState.dist += (this.targetCamera.dist - this.cameraState.dist) * ease;
       this.cameraState.targetX +=
-        (this.targetCamera.targetX + this.drawerOffset - this.cameraState.targetX) * ease;
+        (this.targetCamera.targetX + this.drawerOffsetX - this.cameraState.targetX) * ease;
       this.cameraState.targetY +=
-        (this.targetCamera.targetY - this.cameraState.targetY) * ease;
+        (this.targetCamera.targetY + this.drawerOffsetY - this.cameraState.targetY) * ease;
 
       const rHoriz = this.cameraState.dist * Math.cos(this.cameraState.pitch);
       this.camera.position.set(
