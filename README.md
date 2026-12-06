@@ -43,5 +43,5 @@ SAXO APP/
 - [x] **Commit 1:** Estructura base del proyecto y conexión HTML + CSS + JS.
 - [x] **Commit 2:** Saxofón alto PBR con microdetalles sin superposiciones, estudio años 80 desenfocado con reflejos suaves, flujo de viento celeste translúcido, llaves móviles y cápsulas periféricas.
 - [x] **Commit 3:** Auténtico iOS 26 Liquid Glass más traslúcido, fondo del estudio más nítido y menciones clicables de llaves/piezas en los paneles que enfocan y hacen brillar cada componente en el saxofón.
-- [ ] **Commit 4:** Hiperrealismo avanzado con sombras proyectadas reales en tiempo real y micro-superficies HD.
+- [x] **Commit 4:** Hiperrealismo avanzado con sombras proyectadas reales en tiempo real (`PCFSoftShadowMap`), texturas PBR 1024px con anisotropía, grabado floral dual en campana y anillos de oclusión de soldadura.
 - [ ] **Commit 5:** Sonido real en Mi♭ por llave + apartado gráfico con pentagrama interactivo de tonalidad.

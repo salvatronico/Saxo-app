@@ -152,188 +152,360 @@
   }
 
   /* ------------------------------------------------------------------------
-     3. TEXTURAS PBR DE ALTA DEFINICIÓN (1024px / 512px)
+     3. TEXTURAS PBR DE ALTA DEFINICIÓN (1024px / 512px) + ANISOTROPÍA
      ------------------------------------------------------------------------ */
-  function createBrassMicroMaps() {
-    const size = 512;
-    const c = document.createElement("canvas");
-    c.width = size;
-    c.height = size;
-    const ctx = c.getContext("2d");
+  function configureTex(tex, aniso, rx, ry) {
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    if (rx && ry) tex.repeat.set(rx, ry);
+    if (aniso) tex.anisotropy = aniso;
+    return tex;
+  }
 
-    // Rugosidad base fina y realista (~0.17) con sutil microcepillado longitudinal
-    ctx.fillStyle = "#2b2b2b";
-    ctx.fillRect(0, 0, size, size);
+  function createBrassSurfaceMaps(aniso) {
+    const size = 1024;
+    const cRough = document.createElement("canvas");
+    cRough.width = size;
+    cRough.height = size;
+    const ctxR = cRough.getContext("2d");
+
+    // Base pulida (~0.16 roughness) con sutil variación orgánica de pulido manual
+    ctxR.fillStyle = "#292929";
+    ctxR.fillRect(0, 0, size, size);
 
     for (let y = 0; y < size; y++) {
-      const v = 36 + Math.floor(Math.sin(y * 0.25) * 4 + Math.random() * 11);
-      ctx.fillStyle = `rgb(${v},${v},${v})`;
-      ctx.fillRect(0, y, size, 1);
-    }
-    for (let i = 0; i < 1600; i++) {
-      const x = Math.random() * size;
-      const y = Math.random() * size;
-      const len = 18 + Math.random() * 58;
-      ctx.fillStyle =
-        Math.random() > 0.5 ? "rgba(75,75,75,0.14)" : "rgba(18,18,18,0.14)";
-      ctx.fillRect(x, y, len, 1);
+      const band = Math.sin(y * 0.08) * 5 + Math.sin(y * 0.37) * 3;
+      const v = Math.max(18, Math.min(62, Math.round(36 + band + Math.random() * 8)));
+      ctxR.fillStyle = `rgb(${v},${v},${v})`;
+      ctxR.fillRect(0, y, size, 1);
     }
 
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(3, 5);
-    return tex;
-  }
-
-  function createBellEngravingBump() {
-    const size = 1024;
-    const c = document.createElement("canvas");
-    c.width = size;
-    c.height = size;
-    const ctx = c.getContext("2d");
-
-    ctx.fillStyle = "#808080";
-    ctx.fillRect(0, 0, size, size);
-
-    // Grabado floral fino de alta definición sobre la cara frontal de la campana
-    ctx.strokeStyle = "#cbcbcb";
-    ctx.lineWidth = 2.6;
-    ctx.lineCap = "round";
-
-    ctx.save();
-    ctx.translate(512, 660);
-    ctx.beginPath();
-    ctx.moveTo(0, 220);
-    ctx.bezierCurveTo(-72, 110, 74, -40, -14, -220);
-    ctx.stroke();
-
-    const leaves = [
-      { x: -34, y: 120, r: 54, a: -0.72 },
-      { x: 36, y: 42, r: 62, a: 0.68 },
-      { x: -30, y: -56, r: 50, a: -0.58 },
-      { x: 24, y: -140, r: 44, a: 0.52 }
-    ];
-    leaves.forEach((m) => {
-      ctx.save();
-      ctx.translate(m.x, m.y);
-      ctx.rotate(m.a);
-      ctx.beginPath();
-      ctx.ellipse(0, 0, m.r, m.r * 0.4, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(-m.r * 0.82, 0);
-      ctx.lineTo(m.r * 0.82, 0);
-      ctx.stroke();
-      ctx.restore();
-    });
-
-    for (let k = 0; k < 6; k++) {
-      ctx.save();
-      ctx.translate(-8, -196);
-      ctx.rotate((k * Math.PI) / 3);
-      ctx.beginPath();
-      ctx.ellipse(26, 0, 26, 11, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
-    ctx.restore();
-
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    return tex;
-  }
-
-  function createPearlTexture() {
-    const c = document.createElement("canvas");
-    c.width = 256;
-    c.height = 256;
-    const ctx = c.getContext("2d");
-
-    const g = ctx.createRadialGradient(96, 86, 12, 128, 128, 136);
-    g.addColorStop(0, "#fdfcf9");
-    g.addColorStop(0.38, "#f2eee6");
-    g.addColorStop(0.68, "#e6ebef");
-    g.addColorStop(0.86, "#efe7ec");
-    g.addColorStop(1, "#cfc8ba");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 256, 256);
-
-    for (let i = 0; i < 24; i++) {
-      ctx.strokeStyle =
-        i % 2 === 0 ? "rgba(255,255,255,0.38)" : "rgba(205,220,232,0.22)";
-      ctx.lineWidth = 4 + Math.random() * 6;
-      ctx.beginPath();
-      ctx.arc(
-        128 + (Math.random() - 0.5) * 60,
-        128 + (Math.random() - 0.5) * 60,
-        24 + i * 5,
-        0,
-        Math.PI * 1.4
-      );
-      ctx.stroke();
-    }
-    return new THREE.CanvasTexture(c);
-  }
-
-  function createCorkMaps() {
-    const size = 512;
-    const c = document.createElement("canvas");
-    c.width = size;
-    c.height = size;
-    const ctx = c.getContext("2d");
-    ctx.fillStyle = "#bc8e5e";
-    ctx.fillRect(0, 0, size, size);
-
+    // Micro-trazos finísimos de torno y pulido sobre el latón
     for (let i = 0; i < 4200; i++) {
       const x = Math.random() * size;
       const y = Math.random() * size;
-      const w = 1.5 + Math.random() * 8;
-      const h = 1 + Math.random() * 4;
-      const dark = Math.random() > 0.42;
-      ctx.fillStyle = dark
-        ? `rgba(74, 44, 20, ${0.18 + Math.random() * 0.34})`
-        : `rgba(226, 194, 152, ${0.16 + Math.random() * 0.28})`;
-      ctx.fillRect(x, y, w, h);
+      const len = 24 + Math.random() * 96;
+      ctxR.fillStyle =
+        Math.random() > 0.5 ? "rgba(74,74,74,0.12)" : "rgba(16,16,16,0.13)";
+      ctxR.fillRect(x, y, len, 1);
     }
 
+    // Nubes suaves de variación especular (evitan aspecto uniforme de render digital)
+    for (let i = 0; i < 48; i++) {
+      const cx = Math.random() * size;
+      const cy = Math.random() * size;
+      const r = 40 + Math.random() * 110;
+      const g = ctxR.createRadialGradient(cx, cy, 4, cx, cy, r);
+      const tone = Math.random() > 0.5 ? "rgba(56,56,56,0.09)" : "rgba(20,20,20,0.09)";
+      g.addColorStop(0, tone);
+      g.addColorStop(1, "rgba(40,40,40,0)");
+      ctxR.fillStyle = g;
+      ctxR.beginPath();
+      ctxR.arc(cx, cy, r, 0, Math.PI * 2);
+      ctxR.fill();
+    }
+
+    const roughnessMap = configureTex(new THREE.CanvasTexture(cRough), aniso, 2, 4);
+    return { roughnessMap, bumpMap: roughnessMap };
+  }
+
+  // Doble mapa HD sincronizado (relieve + rugosidad satinada) para el grabado floral de la campana
+  function createBellEngravingMaps(aniso) {
+    const size = 1024;
+    const cBump = document.createElement("canvas");
+    const cRough = document.createElement("canvas");
+    cBump.width = cRough.width = size;
+    cBump.height = cRough.height = size;
+    const ctxB = cBump.getContext("2d");
+    const ctxR = cRough.getContext("2d");
+
+    ctxB.fillStyle = "#808080";
+    ctxB.fillRect(0, 0, size, size);
+
+    ctxR.fillStyle = "#262626"; // Laca brillante alrededor del grabado
+    ctxR.fillRect(0, 0, size, size);
+
+    function drawEngraving(ctx, strokeMain, strokeFine) {
+      ctx.save();
+      ctx.translate(512, 670);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      // Tallo principal acanto con doble surco de buril
+      ctx.strokeStyle = strokeMain;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(0, 240);
+      ctx.bezierCurveTo(-84, 130, 82, -35, -16, -245);
+      ctx.stroke();
+
+      ctx.strokeStyle = strokeFine;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(7, 232);
+      ctx.bezierCurveTo(-72, 128, 92, -32, -8, -238);
+      ctx.stroke();
+
+      // Hojas de acanto con sombreado fino tipo burilado japonés/francés
+      const leaves = [
+        { x: -38, y: 138, r: 62, a: -0.74 },
+        { x: 42, y: 54, r: 70, a: 0.68 },
+        { x: -36, y: -44, r: 58, a: -0.62 },
+        { x: 30, y: -136, r: 50, a: 0.54 },
+        { x: -24, y: -190, r: 36, a: -0.45 }
+      ];
+      leaves.forEach((m) => {
+        ctx.save();
+        ctx.translate(m.x, m.y);
+        ctx.rotate(m.a);
+
+        ctx.strokeStyle = strokeMain;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, m.r, m.r * 0.4, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Nervadura central y finas estrías de sombreado
+        ctx.strokeStyle = strokeFine;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(-m.r * 0.88, 0);
+        ctx.lineTo(m.r * 0.88, 0);
+        ctx.stroke();
+
+        for (let s = -0.6; s <= 0.6; s += 0.24) {
+          ctx.beginPath();
+          ctx.moveTo(m.r * s, 0);
+          ctx.lineTo(m.r * (s + 0.14), m.r * 0.28);
+          ctx.moveTo(m.r * s, 0);
+          ctx.lineTo(m.r * (s + 0.14), -m.r * 0.28);
+          ctx.stroke();
+        }
+        ctx.restore();
+      });
+
+      // Flor superior ornamental + volutas finas
+      for (let k = 0; k < 8; k++) {
+        ctx.save();
+        ctx.translate(-12, -232);
+        ctx.rotate((k * Math.PI) / 4);
+        ctx.strokeStyle = strokeMain;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(26, 0, 26, 10, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Filigrana de espirales laterales
+      ctx.strokeStyle = strokeFine;
+      ctx.lineWidth = 1.8;
+      [
+        [-88, 70, 24],
+        [86, -15, 22],
+        [-76, -110, 18]
+      ].forEach((sp) => {
+        ctx.beginPath();
+        ctx.arc(sp[0], sp[1], sp[2], 0.2, Math.PI * 1.75);
+        ctx.stroke();
+      });
+
+      ctx.restore();
+    }
+
+    // Relieve tallado (claro sobre gris 128) + rugosidad satinada (latón sin laca en el surco)
+    drawEngraving(ctxB, "#dcdcdc", "#b8b8b8");
+    drawEngraving(ctxR, "#9e9e9e", "#767676");
+
+    return {
+      bumpMap: configureTex(new THREE.CanvasTexture(cBump), aniso, 1, 1),
+      roughnessMap: configureTex(new THREE.CanvasTexture(cRough), aniso, 1, 1)
+    };
+  }
+
+  // Microcepillado direccional metálico para llaves y protectores plateados
+  function createSilverBrushedMap(aniso) {
+    const size = 512;
+    const c = document.createElement("canvas");
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext("2d");
+
+    ctx.fillStyle = "#222222";
+    ctx.fillRect(0, 0, size, size);
+
+    for (let y = 0; y < size; y++) {
+      const v = 26 + Math.floor(Math.random() * 14);
+      ctx.fillStyle = `rgb(${v},${v},${v})`;
+      ctx.fillRect(0, y, size, 1);
+    }
+    for (let i = 0; i < 2000; i++) {
+      ctx.fillStyle = "rgba(80,80,80,0.12)";
+      ctx.fillRect(Math.random() * size, Math.random() * size, 30 + Math.random() * 80, 1);
+    }
+
+    return configureTex(new THREE.CanvasTexture(c), aniso, 2, 2);
+  }
+
+  // Profundidad cobrizo-dorada cálida para el interior de la campana
+  function createBellInteriorTexture(aniso) {
+    const c = document.createElement("canvas");
+    c.width = 256;
+    c.height = 512;
+    const ctx = c.getContext("2d");
+    const g = ctx.createLinearGradient(0, 0, 0, 512);
+    g.addColorStop(0.0, "#4e2a0c"); // Garganta interna profunda en sombra cálida
+    g.addColorStop(0.45, "#a6621c");
+    g.addColorStop(0.82, "#d89c3e");
+    g.addColorStop(1.0, "#e8c474"); // Borde luminoso hacia la boca
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 512);
     const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    if (aniso) tex.anisotropy = aniso;
     return tex;
   }
 
-  function createReedTexture() {
+  function createPearlTexture(aniso) {
+    const size = 512;
     const c = document.createElement("canvas");
-    c.width = 256;
-    c.height = 256;
+    c.width = size;
+    c.height = size;
     const ctx = c.getContext("2d");
-    const g = ctx.createLinearGradient(0, 0, 256, 0);
-    g.addColorStop(0, "#ebd8ac");
-    g.addColorStop(0.55, "#d8b774");
-    g.addColorStop(1, "#be9652");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 256, 256);
 
-    for (let y = 0; y < 256; y += 2) {
-      ctx.fillStyle =
-        y % 4 === 0 ? "rgba(116, 78, 28, 0.16)" : "rgba(255, 246, 220, 0.2)";
-      ctx.fillRect(0, y, 256, 1);
+    const g = ctx.createRadialGradient(190, 175, 22, 256, 256, 270);
+    g.addColorStop(0, "#ffffff");
+    g.addColorStop(0.32, "#f6f2ea");
+    g.addColorStop(0.58, "#e6eef2");
+    g.addColorStop(0.78, "#f3e8ef");
+    g.addColorStop(1, "#cbc4b4");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+
+    for (let i = 0; i < 42; i++) {
+      ctx.strokeStyle =
+        i % 3 === 0
+          ? "rgba(255,255,255,0.42)"
+          : i % 3 === 1
+            ? "rgba(202,224,236,0.22)"
+            : "rgba(236,214,226,0.18)";
+      ctx.lineWidth = 4 + Math.random() * 9;
+      ctx.beginPath();
+      ctx.arc(
+        256 + (Math.random() - 0.5) * 140,
+        256 + (Math.random() - 0.5) * 140,
+        32 + i * 7,
+        0,
+        Math.PI * 1.45
+      );
+      ctx.stroke();
     }
-    return new THREE.CanvasTexture(c);
+    const tex = new THREE.CanvasTexture(c);
+    if (aniso) tex.anisotropy = aniso;
+    return tex;
   }
 
-  function createLeatherTexture() {
-    const c = document.createElement("canvas");
-    c.width = 256;
-    c.height = 256;
-    const ctx = c.getContext("2d");
-    ctx.fillStyle = "#7e4d2b";
-    ctx.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 2400; i++) {
-      ctx.fillStyle =
-        Math.random() > 0.5 ? "rgba(48,25,10,0.26)" : "rgba(168,116,74,0.2)";
-      ctx.fillRect(Math.random() * 256, Math.random() * 256, 2.5, 2.5);
+  function createCorkMaps(aniso) {
+    const size = 512;
+    const cColor = document.createElement("canvas");
+    const cBump = document.createElement("canvas");
+    cColor.width = cBump.width = size;
+    cColor.height = cBump.height = size;
+    const ctxC = cColor.getContext("2d");
+    const ctxB = cBump.getContext("2d");
+
+    ctxC.fillStyle = "#b88a59";
+    ctxC.fillRect(0, 0, size, size);
+    ctxB.fillStyle = "#969696";
+    ctxB.fillRect(0, 0, size, size);
+
+    for (let i = 0; i < 5200; i++) {
+      const x = Math.random() * size;
+      const y = Math.random() * size;
+      const w = 1.5 + Math.random() * 9;
+      const h = 1 + Math.random() * 4;
+      const isPore = Math.random() > 0.44;
+
+      ctxC.fillStyle = isPore
+        ? `rgba(64, 36, 14, ${0.22 + Math.random() * 0.42})`
+        : `rgba(228, 196, 152, ${0.18 + Math.random() * 0.28})`;
+      ctxC.fillRect(x, y, w, h);
+
+      ctxB.fillStyle = isPore ? "rgba(25,25,25,0.55)" : "rgba(215,215,215,0.35)";
+      ctxB.fillRect(x, y, w, h);
     }
-    return new THREE.CanvasTexture(c);
+
+    return {
+      map: configureTex(new THREE.CanvasTexture(cColor), aniso, 1, 1),
+      bumpMap: configureTex(new THREE.CanvasTexture(cBump), aniso, 1, 1)
+    };
+  }
+
+  function createReedTexture(aniso) {
+    const size = 512;
+    const c = document.createElement("canvas");
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext("2d");
+
+    // Corteza dorada en la base -> rebaje más pálido y translúcido hacia la punta vibrante
+    const g = ctx.createLinearGradient(0, 0, size, 0);
+    g.addColorStop(0.0, "#b98e46");
+    g.addColorStop(0.38, "#d4ae66");
+    g.addColorStop(0.72, "#e8d29c");
+    g.addColorStop(1.0, "#f2e4bd");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+
+    // Arco de rebaje característico de una caña de saxofón
+    ctx.strokeStyle = "rgba(128, 86, 32, 0.24)";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(size * 0.36, size * 0.5, size * 0.42, -Math.PI * 0.45, Math.PI * 0.45);
+    ctx.stroke();
+
+    for (let y = 0; y < size; y += 2) {
+      ctx.fillStyle =
+        y % 4 === 0 ? "rgba(110, 72, 24, 0.16)" : "rgba(255, 248, 224, 0.2)";
+      ctx.fillRect(0, y, size, 1);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    if (aniso) tex.anisotropy = aniso;
+    return tex;
+  }
+
+  // Zapatillas de cuero granulado con pliegues radiales reales hacia el resonador central
+  function createLeatherTexture(aniso) {
+    const size = 512;
+    const c = document.createElement("canvas");
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext("2d");
+
+    const g = ctx.createRadialGradient(256, 256, 40, 256, 256, 256);
+    g.addColorStop(0, "#8f5932");
+    g.addColorStop(0.7, "#7c4b28");
+    g.addColorStop(1, "#5c3419");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+
+    // Pliegues radiales del cuero tensado alrededor de la zapatilla
+    ctx.strokeStyle = "rgba(42, 20, 8, 0.24)";
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 36; i++) {
+      const ang = (i / 36) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(256 + Math.cos(ang) * 90, 256 + Math.sin(ang) * 90);
+      ctx.lineTo(256 + Math.cos(ang) * 252, 256 + Math.sin(ang) * 252);
+      ctx.stroke();
+    }
+
+    for (let i = 0; i < 4200; i++) {
+      ctx.fillStyle =
+        Math.random() > 0.5 ? "rgba(44,22,8,0.24)" : "rgba(176,124,80,0.18)";
+      ctx.fillRect(Math.random() * size, Math.random() * size, 2.5, 2.5);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    if (aniso) tex.anisotropy = aniso;
+    return tex;
   }
 
   // Textura translúcida y etérea para las cintas de viento celeste muy clarito
@@ -451,10 +623,17 @@
       this.renderer.setSize(w, h);
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       this.renderer.outputEncoding = THREE.sRGBEncoding;
-      // Curva cinematográfica ACES Filmic suave (estilo Unreal Engine, sin sobre-saturar)
+      // Sombras suaves en tiempo real de alta resolución (PCFSoftShadowMap)
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      // Curva cinematográfica ACES Filmic suave (estilo Unreal Engine)
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 0.98;
+      this.renderer.toneMappingExposure = 1.0;
       this.renderer.physicallyCorrectLights = true;
+
+      this.maxAniso = this.renderer.capabilities.getMaxAnisotropy
+        ? Math.min(8, this.renderer.capabilities.getMaxAnisotropy())
+        : 4;
 
       this.container.appendChild(this.renderer.domElement);
 
@@ -468,51 +647,75 @@
 
     _initLights() {
       // Iluminación suave y cálida coherente con el estudio de madera y lámparas de los 80
-      const hemi = new THREE.HemisphereLight(0xf6e6cc, 0x2b1d14, 0.78);
+      const hemi = new THREE.HemisphereLight(0xf6e6cc, 0x261910, 0.72);
       this.scene.add(hemi);
 
-      // Lámpara de pie cálida en la esquina izquierda
-      const floorLampKey = new THREE.DirectionalLight(0xffe1b0, 1.45);
-      floorLampKey.position.set(-9, 6, 9);
+      // Luz principal de la lámpara de pie izquierda: proyecta sombras suaves reales (2048px)
+      const floorLampKey = new THREE.DirectionalLight(0xffe1b0, 1.65);
+      floorLampKey.position.set(-7.5, 6.8, 9.5);
+      floorLampKey.castShadow = true;
+      floorLampKey.shadow.mapSize.set(2048, 2048);
+      floorLampKey.shadow.camera.near = 2;
+      floorLampKey.shadow.camera.far = 26;
+      floorLampKey.shadow.camera.left = -4.5;
+      floorLampKey.shadow.camera.right = 4.8;
+      floorLampKey.shadow.camera.top = 6.2;
+      floorLampKey.shadow.camera.bottom = -5.4;
+      floorLampKey.shadow.bias = -0.00035;
+      floorLampKey.shadow.normalBias = 0.022;
+      floorLampKey.shadow.radius = 2.8;
       this.scene.add(floorLampKey);
 
-      // Lámpara de mesa cálida suave desde la derecha
-      const tableLampFill = new THREE.DirectionalLight(0xffd39a, 0.95);
-      tableLampFill.position.set(10, 3, 7);
+      // Lámpara de mesa derecha: relleno cálido con segunda capa suave de sombras (1024px)
+      const tableLampFill = new THREE.DirectionalLight(0xffd296, 0.92);
+      tableLampFill.position.set(9.5, 3.2, 6.8);
+      tableLampFill.castShadow = true;
+      tableLampFill.shadow.mapSize.set(1024, 1024);
+      tableLampFill.shadow.camera.near = 2;
+      tableLampFill.shadow.camera.far = 24;
+      tableLampFill.shadow.camera.left = -4.5;
+      tableLampFill.shadow.camera.right = 4.5;
+      tableLampFill.shadow.camera.top = 6.0;
+      tableLampFill.shadow.camera.bottom = -5.2;
+      tableLampFill.shadow.bias = -0.0004;
+      tableLampFill.shadow.normalBias = 0.025;
+      tableLampFill.shadow.radius = 3.2;
       this.scene.add(tableLampFill);
 
-      // Rebote neutro-frío leve desde el ventanal del control room para contraste metálico
-      const windowRim = new THREE.DirectionalLight(0xd2e0f2, 0.68);
+      // Rebote neutro-frío leve desde el ventanal del control room para definir cantos plateados
+      const windowRim = new THREE.DirectionalLight(0xd2e1f5, 0.72);
       windowRim.position.set(2, 10, -9);
       this.scene.add(windowRim);
 
-      // Rebote cálido del piso de madera
-      const floorBounce = new THREE.DirectionalLight(0xd49c62, 0.42);
+      // Rebote cálido del piso de madera bajo el codo
+      const floorBounce = new THREE.DirectionalLight(0xd49c62, 0.44);
       floorBounce.position.set(0, -10, 5);
       this.scene.add(floorBounce);
     }
 
     _buildMaterials() {
-      const brassMicro = createBrassMicroMaps();
-      const bellEngraving = createBellEngravingBump();
-      const pearlTex = createPearlTexture();
-      const corkTex = createCorkMaps();
-      const reedTex = createReedTexture();
-      const leatherTex = createLeatherTexture();
+      const aniso = this.maxAniso || 4;
+      const brassMaps = createBrassSurfaceMaps(aniso);
+      const bellMaps = createBellEngravingMaps(aniso);
+      const silverBrushed = createSilverBrushedMap(aniso);
+      const bellInnerTex = createBellInteriorTexture(aniso);
+      const pearlTex = createPearlTexture(aniso);
+      const corkMaps = createCorkMaps(aniso);
+      const reedTex = createReedTexture(aniso);
+      const leatherTex = createLeatherTexture(aniso);
 
-      // Latón dorado champán refinado (menos saturado, reflejos suaves realistas)
       const makeBrassShell = (withEngraving) =>
         new THREE.MeshPhysicalMaterial({
-          color: 0xe2bc6a,
-          metalness: 0.94,
-          roughness: 0.19,
-          roughnessMap: brassMicro,
-          bumpMap: withEngraving ? bellEngraving : brassMicro,
-          bumpScale: withEngraving ? 0.011 : 0.0022,
-          clearcoat: 0.88,
-          clearcoatRoughness: 0.085,
-          reflectivity: 0.95,
-          envMapIntensity: 1.32,
+          color: 0xe3bd6b,
+          metalness: 0.95,
+          roughness: withEngraving ? 0.24 : 0.19,
+          roughnessMap: withEngraving ? bellMaps.roughnessMap : brassMaps.roughnessMap,
+          bumpMap: withEngraving ? bellMaps.bumpMap : brassMaps.bumpMap,
+          bumpScale: withEngraving ? 0.018 : 0.0032,
+          clearcoat: 0.92,
+          clearcoatRoughness: 0.075,
+          reflectivity: 0.96,
+          envMapIntensity: 1.42,
           side: THREE.DoubleSide
         });
 
@@ -521,86 +724,102 @@
         brassBody: makeBrassShell(false),
         brassBell: makeBrassShell(true),
         brassHardware: new THREE.MeshPhysicalMaterial({
-          color: 0xdcb460,
-          metalness: 0.94,
-          roughness: 0.18,
-          roughnessMap: brassMicro,
-          clearcoat: 0.82,
-          clearcoatRoughness: 0.09,
-          envMapIntensity: 1.28
-        }),
-        bellInner: new THREE.MeshPhysicalMaterial({
-          color: 0xc88432,
-          metalness: 0.92,
-          roughness: 0.24,
-          clearcoat: 0.6,
-          envMapIntensity: 1.15,
-          side: THREE.BackSide
-        }),
-        // Niquelado plateado realista, suave y creíble (sin blanco quemado)
-        silver: new THREE.MeshPhysicalMaterial({
-          color: 0xe6eaef,
+          color: 0xdcb35e,
           metalness: 0.95,
-          roughness: 0.14,
-          roughnessMap: brassMicro,
-          clearcoat: 0.62,
-          clearcoatRoughness: 0.09,
+          roughness: 0.17,
+          roughnessMap: brassMaps.roughnessMap,
+          bumpMap: brassMaps.bumpMap,
+          bumpScale: 0.0022,
+          clearcoat: 0.86,
+          clearcoatRoughness: 0.08,
           envMapIntensity: 1.38
         }),
-        silverSatin: new THREE.MeshPhysicalMaterial({
-          color: 0xdce1e7,
-          metalness: 0.93,
+        // Anillo sutil de soldadura/oclusión en uniones (crea profundidad física real)
+        solderAO: new THREE.MeshStandardMaterial({
+          color: 0x5c4218,
+          metalness: 0.72,
+          roughness: 0.48
+        }),
+        bellInner: new THREE.MeshPhysicalMaterial({
+          map: bellInnerTex,
+          color: 0xffffff,
+          metalness: 0.92,
           roughness: 0.22,
-          clearcoat: 0.35,
-          envMapIntensity: 1.25
+          clearcoat: 0.65,
+          envMapIntensity: 1.25,
+          side: THREE.BackSide
+        }),
+        silver: new THREE.MeshPhysicalMaterial({
+          color: 0xe8ecf1,
+          metalness: 0.96,
+          roughness: 0.14,
+          roughnessMap: silverBrushed,
+          bumpMap: silverBrushed,
+          bumpScale: 0.0024,
+          clearcoat: 0.68,
+          clearcoatRoughness: 0.08,
+          envMapIntensity: 1.48
+        }),
+        silverSatin: new THREE.MeshPhysicalMaterial({
+          color: 0xdde2e8,
+          metalness: 0.94,
+          roughness: 0.22,
+          roughnessMap: silverBrushed,
+          clearcoat: 0.38,
+          envMapIntensity: 1.32
         }),
         steelDark: new THREE.MeshStandardMaterial({
-          color: 0x383d44,
-          metalness: 0.85,
-          roughness: 0.38
+          color: 0x343a42,
+          metalness: 0.88,
+          roughness: 0.34
         }),
         pearl: new THREE.MeshPhysicalMaterial({
           map: pearlTex,
-          color: 0xfaf8f4,
-          metalness: 0.05,
-          roughness: 0.12,
-          clearcoat: 0.92,
-          clearcoatRoughness: 0.05,
-          envMapIntensity: 1.05
+          color: 0xfbf9f5,
+          metalness: 0.06,
+          roughness: 0.1,
+          clearcoat: 0.96,
+          clearcoatRoughness: 0.04,
+          envMapIntensity: 1.15
         }),
         padLeather: new THREE.MeshStandardMaterial({
           map: leatherTex,
           bumpMap: leatherTex,
-          bumpScale: 0.007,
-          roughness: 0.82,
+          bumpScale: 0.011,
+          roughness: 0.84,
           metalness: 0.03
         }),
         feltDark: new THREE.MeshStandardMaterial({
-          color: 0x1b1c1f,
-          roughness: 0.95,
+          color: 0x191a1d,
+          roughness: 0.96,
           metalness: 0.0
         }),
-        holeDark: new THREE.MeshBasicMaterial({ color: 0x090706 }),
+        bitePad: new THREE.MeshStandardMaterial({
+          color: 0x121316,
+          roughness: 0.86,
+          metalness: 0.02
+        }),
+        holeDark: new THREE.MeshBasicMaterial({ color: 0x070605 }),
         ebonite: new THREE.MeshPhysicalMaterial({
-          color: 0x17181b,
-          metalness: 0.05,
-          roughness: 0.2,
-          clearcoat: 0.78,
-          clearcoatRoughness: 0.12,
-          envMapIntensity: 1.05
+          color: 0x16171a,
+          metalness: 0.06,
+          roughness: 0.18,
+          clearcoat: 0.84,
+          clearcoatRoughness: 0.1,
+          envMapIntensity: 1.12
         }),
         cork: new THREE.MeshStandardMaterial({
-          map: corkTex,
-          bumpMap: corkTex,
-          bumpScale: 0.015,
-          roughness: 0.92,
+          map: corkMaps.map,
+          bumpMap: corkMaps.bumpMap,
+          bumpScale: 0.022,
+          roughness: 0.94,
           metalness: 0.01
         }),
         reed: new THREE.MeshStandardMaterial({
           map: reedTex,
           bumpMap: reedTex,
-          bumpScale: 0.006,
-          roughness: 0.62,
+          bumpScale: 0.008,
+          roughness: 0.58,
           metalness: 0.01
         })
       };
@@ -617,6 +836,11 @@
         if (child.isMesh) {
           child.userData.partId = partId;
           if (keyId) child.userData.keyId = keyId;
+          // Activamos sombras proyectadas y recibidas reales en todas las piezas sólidas
+          if (child.material !== this.mats.holeDark) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+          }
           this.interactiveMeshes.push(child);
           if (!this.partMeshes[partId]) this.partMeshes[partId] = [];
           this.partMeshes[partId].push(child);
@@ -671,6 +895,15 @@
       );
       foot.position.y = 0.015;
       post.add(foot);
+
+      // Anillo fino de oclusión/soldadura en la base del poste
+      const aoRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.064, 0.008, 8, 18),
+        this.mats.solderAO
+      );
+      aoRing.rotation.x = Math.PI / 2;
+      aoRing.position.y = 0.006;
+      post.add(aoRing);
 
       const stem = new THREE.Mesh(
         new THREE.CylinderGeometry(0.024, 0.036, dist, 14),
@@ -828,6 +1061,15 @@
       mpGeo.computeVertexNormals();
       const mpBodyMesh = new THREE.Mesh(mpGeo, this.mats.ebonite);
       mpMount.add(mpBodyMesh);
+
+      // Protector de mordida de goma mate sobre la cara superior del pico (detalle real de boquilla)
+      const bitePadMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.28, 0.014, 0.14),
+        this.mats.bitePad
+      );
+      bitePadMesh.position.set(0.74, 0.095, 0);
+      bitePadMesh.rotation.z = -0.26;
+      mpMount.add(bitePadMesh);
 
       // Anillo dorado decorativo fino en la base de la boquilla
       const mpRing = new THREE.Mesh(
@@ -1314,7 +1556,7 @@
         const chimneyH = 0.135;
         const chimneyR = spec.cupR * 0.82;
 
-        // Chimenea soldada limpiamente en la cara frontal (+Z)
+        // Chimenea soldada limpiamente en la cara frontal (+Z) + aro de oclusión en la base
         const chimney = new THREE.Mesh(
           new THREE.CylinderGeometry(chimneyR, chimneyR * 1.08, chimneyH, 32, 1, true),
           this.mats.brassHardware
@@ -1322,6 +1564,13 @@
         chimney.rotation.x = Math.PI / 2;
         chimney.position.set(0, spec.y, rCone + chimneyH * 0.44);
         group.add(chimney);
+
+        const chimneyAO = new THREE.Mesh(
+          new THREE.TorusGeometry(chimneyR * 1.08, 0.014, 8, 28),
+          this.mats.solderAO
+        );
+        chimneyAO.position.set(0, spec.y, rCone + 0.005);
+        group.add(chimneyAO);
 
         const rim = new THREE.Mesh(
           new THREE.TorusGeometry(chimneyR, 0.015, 12, 32),
