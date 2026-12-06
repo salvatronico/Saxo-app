@@ -120,6 +120,40 @@
         <span class="bubble-btn__label">Llaves y huecos</span>
       </button>
 
+      <button
+        id="btn-score"
+        type="button"
+        class="bubble-btn"
+        aria-expanded="false"
+        title="Ver partitura, pentagrama y tonalidad en Mi♭"
+      >
+        <span class="bubble-btn__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13" />
+            <circle cx="6" cy="18" r="3" />
+            <circle cx="18" cy="16" r="3" />
+          </svg>
+        </span>
+        <span class="bubble-btn__label">Partitura</span>
+      </button>
+
+      <button
+        id="btn-sound"
+        type="button"
+        class="bubble-btn is-sound-on"
+        aria-pressed="true"
+        title="Activar o silenciar el sonido del saxofón"
+      >
+        <span class="bubble-btn__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path class="sound-arc-1" d="M15.5 8.5a5 5 0 0 1 0 7" />
+            <path class="sound-arc-2" d="M18.8 5.8a9 9 0 0 1 0 12.4" />
+          </svg>
+        </span>
+        <span id="btn-sound-label" class="bubble-btn__label">Sonido: sí</span>
+      </button>
+
       <div class="zoom-capsule liquid-glass" role="group" aria-label="Controles de zoom y perspectiva">
         <button id="btn-zoom-in" type="button" class="zoom-btn" title="Acercar zoom (+)">+</button>
         <button id="btn-zoom-out" type="button" class="zoom-btn" title="Alejar zoom (−)">−</button>
@@ -191,6 +225,7 @@
   <script src="assets/env/studioEnvData.js"></script>
   <script src="js/liquidGlass.js"></script>
   <script src="data/anatomia.js"></script>
+  <script src="js/saxAudio.js"></script>
   <script src="js/sax3d.js"></script>
   <script src="app.js"></script>
 </body>

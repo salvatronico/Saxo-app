@@ -944,6 +944,188 @@ body {
 }
 
 /* ==========================================================================
+   10B. APARTADO GRÁFICO DE PARTITURA, TONALIDAD Y CONTROLES DE AUDIO
+   ========================================================================== */
+.bubble-btn.is-sound-on .bubble-btn__icon {
+  background: rgba(244, 243, 102, 0.88);
+  border-color: rgba(10, 10, 12, 0.2);
+}
+
+.bubble-btn.is-muted .sound-arc-1,
+.bubble-btn.is-muted .sound-arc-2 {
+  opacity: 0.25;
+}
+
+.staff-card {
+  background: linear-gradient(155deg, rgba(244, 243, 102, 0.72), rgba(255, 255, 255, 0.45));
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 22px;
+  padding: 12px 14px 10px;
+  box-shadow: inset 0 1.5px 2px rgba(255, 255, 255, 0.88);
+}
+
+.staff-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.staff-line {
+  stroke: #0a0a0c;
+  stroke-width: 1.4;
+}
+
+.staff-ledger {
+  stroke: #0a0a0c;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.staff-clef {
+  fill: #0a0a0c;
+  font-size: 62px;
+  font-family: "Segoe UI Symbol", "Apple Symbols", Georgia, serif;
+}
+
+.staff-accidental {
+  fill: #0a0a0c;
+  font-size: 20px;
+  font-weight: 700;
+  font-family: var(--font-main);
+}
+
+.staff-note-halo {
+  fill: rgba(240, 88, 158, 0.34);
+}
+
+.staff-note-head {
+  fill: #0a0a0c;
+}
+
+.staff-note-stem {
+  stroke: #0a0a0c;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.pitch-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.pitch-box {
+  background: var(--lg-inner-pill);
+  border: 1px solid rgba(255, 255, 255, 0.56);
+  border-radius: 16px;
+  padding: 10px 12px;
+}
+
+.pitch-box__label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ink-dark);
+}
+
+.pitch-box__value {
+  display: block;
+  font-size: 1.24rem;
+  font-weight: 800;
+  color: var(--ink-black);
+  line-height: 1.15;
+  margin-top: 2px;
+}
+
+.pitch-box__meta {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--ink-dark);
+  margin-top: 2px;
+}
+
+.audio-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.audio-btn {
+  padding: 10px 12px;
+  border-radius: 15px;
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  background: var(--lg-inner-pill);
+  color: var(--ink-black);
+  text-shadow: var(--ink-legibility);
+  font-family: var(--font-main);
+  font-size: 0.83rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.16s ease, background 0.18s ease;
+}
+
+.audio-btn:hover {
+  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.52);
+}
+
+.audio-btn--primary {
+  background: rgba(244, 243, 102, 0.86);
+  border-color: rgba(10, 10, 12, 0.35);
+  text-shadow: none;
+}
+
+.audio-btn--sustain.is-active {
+  background: rgba(240, 88, 158, 0.86);
+  border-color: rgba(10, 10, 12, 0.38);
+  text-shadow: none;
+}
+
+.tonality-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+
+.tonality-pill {
+  padding: 8px 10px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.54);
+  background: var(--lg-inner-pill);
+  color: var(--ink-black);
+  text-shadow: var(--ink-legibility);
+  font-family: var(--font-main);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.18s ease;
+}
+
+.tonality-pill:hover {
+  background: rgba(255, 255, 255, 0.48);
+}
+
+.tonality-pill.is-active {
+  background: rgba(244, 243, 102, 0.84);
+  border-color: rgba(10, 10, 12, 0.42);
+  text-shadow: none;
+}
+
+.tonality-pill strong {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.tonality-pill span {
+  display: block;
+  font-size: 0.71rem;
+  font-weight: 500;
+  color: var(--ink-dark);
+}
+
+/* ==========================================================================
    11. RESPONSIVE
    ========================================================================== */
 @media (max-width: 900px) {

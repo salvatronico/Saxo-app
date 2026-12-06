@@ -268,3 +268,227 @@ const FISONOMIA_GENERAL = {
     }
   ]
 };
+
+/* ==========================================================================
+   MAPA MUSICAL REAL DEL SAXOFÓN ALTO EN Mi♭ (Eb)
+   Asocia el primer hueco abierto desde arriba (escapeKeyId) con:
+   - Nota escrita en Clave de Sol (fundamental y con llave de octava +8ª)
+   - Nota real de concierto (suena una sexta mayor / 9 semitonos más grave)
+   - Frecuencia exacta en Hz y paso diatónico para dibujar en el pentagrama
+     (staffStep: 0 = línea inferior Mi4; cada +1 sube un espacio o línea).
+   ========================================================================== */
+const NOTAS_POR_ESCAPE = {
+  si: {
+    presetId: "do_sost",
+    fundamental: {
+      escrita: "Do♯5",
+      cifrado: "C♯5",
+      concierto: "Mi4",
+      cifradoConcierto: "E4",
+      freqHz: 329.63,
+      staffStep: 5,
+      alteracion: "♯"
+    },
+    octava: {
+      escrita: "Do♯6",
+      cifrado: "C♯6",
+      concierto: "Mi5",
+      cifradoConcierto: "E5",
+      freqHz: 659.25,
+      staffStep: 12,
+      alteracion: "♯"
+    }
+  },
+  la: {
+    presetId: "si",
+    fundamental: {
+      escrita: "Si4",
+      cifrado: "B4",
+      concierto: "Re4",
+      cifradoConcierto: "D4",
+      freqHz: 293.66,
+      staffStep: 4,
+      alteracion: ""
+    },
+    octava: {
+      escrita: "Si5",
+      cifrado: "B5",
+      concierto: "Re5",
+      cifradoConcierto: "D5",
+      freqHz: 587.33,
+      staffStep: 11,
+      alteracion: ""
+    }
+  },
+  sol: {
+    presetId: "la",
+    fundamental: {
+      escrita: "La4",
+      cifrado: "A4",
+      concierto: "Do4",
+      cifradoConcierto: "C4",
+      freqHz: 261.63,
+      staffStep: 3,
+      alteracion: ""
+    },
+    octava: {
+      escrita: "La5",
+      cifrado: "A5",
+      concierto: "Do5",
+      cifradoConcierto: "C5",
+      freqHz: 523.25,
+      staffStep: 10,
+      alteracion: ""
+    }
+  },
+  fa: {
+    presetId: "sol",
+    fundamental: {
+      escrita: "Sol4",
+      cifrado: "G4",
+      concierto: "Si♭3",
+      cifradoConcierto: "B♭3",
+      freqHz: 233.08,
+      staffStep: 2,
+      alteracion: ""
+    },
+    octava: {
+      escrita: "Sol5",
+      cifrado: "G5",
+      concierto: "Si♭4",
+      cifradoConcierto: "B♭4",
+      freqHz: 466.16,
+      staffStep: 9,
+      alteracion: ""
+    }
+  },
+  mi: {
+    presetId: "fa",
+    fundamental: {
+      escrita: "Fa4",
+      cifrado: "F4",
+      concierto: "La♭3",
+      cifradoConcierto: "A♭3",
+      freqHz: 207.65,
+      staffStep: 1,
+      alteracion: ""
+    },
+    octava: {
+      escrita: "Fa5",
+      cifrado: "F5",
+      concierto: "La♭4",
+      cifradoConcierto: "A♭4",
+      freqHz: 415.3,
+      staffStep: 8,
+      alteracion: ""
+    }
+  },
+  re: {
+    presetId: "mi",
+    fundamental: {
+      escrita: "Mi4",
+      cifrado: "E4",
+      concierto: "Sol3",
+      cifradoConcierto: "G3",
+      freqHz: 196.0,
+      staffStep: 0,
+      alteracion: ""
+    },
+    octava: {
+      escrita: "Mi5",
+      cifrado: "E5",
+      concierto: "Sol4",
+      cifradoConcierto: "G4",
+      freqHz: 392.0,
+      staffStep: 7,
+      alteracion: ""
+    }
+  },
+  campana_grave: {
+    presetId: "re",
+    fundamental: {
+      escrita: "Re4",
+      cifrado: "D4",
+      concierto: "Fa3",
+      cifradoConcierto: "F3",
+      freqHz: 174.61,
+      staffStep: -1,
+      alteracion: ""
+    },
+    octava: {
+      escrita: "Re5",
+      cifrado: "D5",
+      concierto: "Fa4",
+      cifradoConcierto: "F4",
+      freqHz: 349.23,
+      staffStep: 6,
+      alteracion: ""
+    }
+  },
+  campana_boca: {
+    presetId: "sib_grave",
+    fundamental: {
+      escrita: "Si♭3",
+      cifrado: "B♭3",
+      concierto: "Re♭3",
+      cifradoConcierto: "D♭3",
+      freqHz: 138.59,
+      staffStep: -3,
+      alteracion: "♭"
+    },
+    octava: {
+      escrita: "Si♭4",
+      cifrado: "B♭4",
+      concierto: "Re♭4",
+      cifradoConcierto: "D♭4",
+      freqHz: 277.18,
+      staffStep: 4,
+      alteracion: "♭"
+    }
+  }
+};
+
+/* ==========================================================================
+   TONALIDADES Y ARMADURAS DE CLAVE PARA ENTENDER LA TRANSPOSICIÓN EN Mi♭
+   ========================================================================== */
+const TONALIDADES_SAXO = [
+  {
+    id: "do_mayor",
+    escrita: "Do mayor",
+    concierto: "Mi♭ mayor",
+    simbolo: "Natural",
+    armadura: [],
+    explicacion:
+      "Sin alteraciones en tu partitura de saxo alto. Cuando tocás la escala de Do mayor natural, el sonido real en concierto corresponde a Mi♭ mayor."
+  },
+  {
+    id: "sol_mayor",
+    escrita: "Sol mayor",
+    concierto: "Si♭ mayor",
+    simbolo: "1♯ (Fa♯)",
+    armadura: [{ tipo: "♯", step: 8 }],
+    explicacion:
+      "Una de las tonalidades más usadas en jazz y bandas: en el saxo alto tiene un sostenido (Fa♯) y suena en Si♭ mayor real."
+  },
+  {
+    id: "re_mayor",
+    escrita: "Re mayor",
+    concierto: "Fa mayor",
+    simbolo: "2♯ (Fa♯, Do♯)",
+    armadura: [
+      { tipo: "♯", step: 8 },
+      { tipo: "♯", step: 5 }
+    ],
+    explicacion:
+      "Con dos sostenidos en la armadura (Fa♯ y Do♯), el saxo alto acompaña cómodamente obras en Fa mayor de concierto."
+  },
+  {
+    id: "fa_mayor",
+    escrita: "Fa mayor",
+    concierto: "La♭ mayor",
+    simbolo: "1♭ (Si♭)",
+    armadura: [{ tipo: "♭", step: 4 }],
+    explicacion:
+      "Con un bemol en clave (Si♭), produce una sonoridad cálida y dulce en La♭ mayor de concierto."
+  }
+];

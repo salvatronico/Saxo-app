@@ -11,6 +11,9 @@ const railParts = document.getElementById("rail-parts");
 const btnFisonomia = document.getElementById("btn-fisonomia");
 const btnAirflow = document.getElementById("btn-airflow");
 const btnMechanics = document.getElementById("btn-mechanics");
+const btnScore = document.getElementById("btn-score");
+const btnSound = document.getElementById("btn-sound");
+const btnSoundLabel = document.getElementById("btn-sound-label");
 const btnZoomIn = document.getElementById("btn-zoom-in");
 const btnZoomOut = document.getElementById("btn-zoom-out");
 const btnResetView = document.getElementById("btn-reset-view");
@@ -39,13 +42,34 @@ if (studioBackdrop && window.STUDIO_ENV_DATA_URI) {
 }
 
 const estado = {
-  panelAbierto: null,   // null | "parte" | "fisonomia" | "mecanica"
+  panelAbierto: null,   // null | "parte" | "fisonomia" | "mecanica" | "partitura"
   parteActiva: null,
   flujoActivo: false,
   notaActivaId: "sol",
+  tonalidadId: "do_mayor",
   ultimaLlaveTocada: null,
   waveFreq: 1.8
 };
+
+const saxAudio = new SaxAudio();
+
+function obtenerNotaActual() {
+  const escape = saxo3D.getActiveEscapeInfo();
+  const octavaAbierta = !saxo3D.getKeyStates().octava;
+  const mapa = NOTAS_POR_ESCAPE[escape.keyId] || NOTAS_POR_ESCAPE.fa;
+  const datos = octavaAbierta ? mapa.octava : mapa.fundamental;
+  return Object.assign({}, datos, {
+    octavaAbierta,
+    escapeKeyId: escape.keyId,
+    presetId: mapa.presetId
+  });
+}
+
+function reproducirNotaActual(duracion) {
+  if (!saxAudio.isEnabled()) return;
+  const nota = obtenerNotaActual();
+  saxAudio.playNote(nota.freqHz, duracion || 1.05);
+}
 
 const saxo3D = new Saxo3D(canvasHost, {
   onPartClick: (partId) => {
@@ -53,7 +77,8 @@ const saxo3D = new Saxo3D(canvasHost, {
   },
   onKeyClick: (keyId) => {
     const quedoCerrada = saxo3D.toggleKey(keyId);
-    estado.notaActivaId = null;
+    const notaActual = obtenerNotaActual();
+    estado.notaActivaId = notaActual.presetId;
     estado.ultimaLlaveTocada = { id: keyId, cerrada: quedoCerrada };
 
     if (!estado.flujoActivo) {
@@ -62,9 +87,12 @@ const saxo3D = new Saxo3D(canvasHost, {
       actualizarVisibilidadFlujo();
     }
 
+    reproducirNotaActual(1.0);
     actualizarSatelitesFlujo();
     if (estado.panelAbierto === "mecanica") {
       renderizarPanelMecanica();
+    } else if (estado.panelAbierto === "partitura") {
+      renderizarPanelPartitura();
     }
   },
   onEmptyClick: () => {
@@ -356,7 +384,7 @@ function renderizarPanelMecanica() {
     <div class="drawer-rule"></div>
 
     <div class="drawer-block">
-      <h3>Probar notas (digitación real)</h3>
+      <h3>Probar notas (sonido real en Mi♭)</h3>
       <div class="notes-grid">${botonesNotas}</div>
       <button
         type="button"
@@ -366,6 +394,12 @@ function renderizarPanelMecanica() {
         <span>Llave de octava (+8ª en el tudel)</span>
         <span>${octavaAbierta ? "Abierta · +8ª" : "Cerrada"}</span>
       </button>
+      <div class="audio-actions" style="margin-top: 8px;">
+        <button type="button" id="btn-play-now" class="audio-btn audio-btn--primary">Escuchar nota</button>
+        <button type="button" id="btn-sustain-now" class="audio-btn audio-btn--sustain ${saxAudio.isSustaining() ? "is-active" : ""}">
+          ${saxAudio.isSustaining() ? "Detener soplo" : "Sostener soplo"}
+        </button>
+      </div>
     </div>
 
     <div class="drawer-block drawer-block--yellow">
@@ -381,6 +415,7 @@ function renderizarPanelMecanica() {
       estado.notaActivaId = nota.id;
       estado.ultimaLlaveTocada = null;
       saxo3D.setAllKeys(nota.cerradas);
+      reproducirNotaActual(1.1);
       renderizarPanelMecanica();
       actualizarSatelitesFlujo();
     });
@@ -391,19 +426,264 @@ function renderizarPanelMecanica() {
     btnOct.addEventListener("click", () => {
       const quedoCerrada = saxo3D.toggleKey("octava");
       estado.ultimaLlaveTocada = { id: "octava", cerrada: quedoCerrada };
+      reproducirNotaActual(1.0);
       renderizarPanelMecanica();
       actualizarSatelitesFlujo();
     });
   }
 
+  conectarControlesAudioPanel(renderizarPanelMecanica);
+
   drawerBody.querySelectorAll("[data-toggle-key]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const id = btn.dataset.toggleKey;
       const quedoCerrada = saxo3D.toggleKey(id);
-      estado.notaActivaId = null;
+      estado.notaActivaId = obtenerNotaActual().presetId;
       estado.ultimaLlaveTocada = { id, cerrada: quedoCerrada };
+      reproducirNotaActual(1.0);
       renderizarPanelMecanica();
       actualizarSatelitesFlujo();
+    });
+  });
+}
+
+function conectarControlesAudioPanel(reRenderFn) {
+  const btnPlay = document.getElementById("btn-play-now");
+  const btnSustain = document.getElementById("btn-sustain-now");
+
+  if (btnPlay) {
+    btnPlay.addEventListener("click", () => {
+      if (!saxAudio.isEnabled()) {
+        saxAudio.setEnabled(true);
+        actualizarBotonSonido();
+      }
+      if (saxAudio.isSustaining()) saxAudio.stop(0.05);
+      reproducirNotaActual(1.25);
+      if (reRenderFn) reRenderFn();
+    });
+  }
+
+  if (btnSustain) {
+    btnSustain.addEventListener("click", () => {
+      if (saxAudio.isSustaining()) {
+        saxAudio.stop(0.15);
+      } else {
+        if (!saxAudio.isEnabled()) {
+          saxAudio.setEnabled(true);
+          actualizarBotonSonido();
+        }
+        if (!estado.flujoActivo) {
+          estado.flujoActivo = true;
+          saxo3D.setAirflow(true);
+          actualizarVisibilidadFlujo();
+          actualizarSatelitesFlujo();
+        }
+        saxAudio.startSustained(obtenerNotaActual().freqHz);
+      }
+      if (reRenderFn) reRenderFn();
+    });
+  }
+}
+
+/* --------------------------------------------------------------------------
+   2B. APARTADO GRÁFICO DE PARTITURA, PENTAGRAMA Y TONALIDAD EN Mi♭
+   -------------------------------------------------------------------------- */
+function renderizarPentagramaSvg(nota, tonalidad) {
+  // Línea inferior Mi4 (step 0) en y = 88; cada paso diatónico sube 5.5px
+  const stepToY = (step) => 88 - step * 5.5;
+  const noteY = stepToY(nota.staffStep);
+  const noteX = 228;
+
+  // 5 líneas principales del pentagrama (steps 0, 2, 4, 6, 8)
+  const lineasBase = [0, 2, 4, 6, 8]
+    .map((s) => `<line class="staff-line" x1="14" y1="${stepToY(s)}" x2="326" y2="${stepToY(s)}" />`)
+    .join("");
+
+  // Líneas adicionales automáticas arriba o abajo del pentagrama
+  const adicionales = [];
+  if (nota.staffStep <= -2) {
+    for (let s = -2; s >= nota.staffStep; s -= 2) {
+      adicionales.push(
+        `<line class="staff-ledger" x1="${noteX - 18}" y1="${stepToY(s)}" x2="${noteX + 18}" y2="${stepToY(s)}" />`
+      );
+    }
+  } else if (nota.staffStep >= 10) {
+    for (let s = 10; s <= nota.staffStep; s += 2) {
+      adicionales.push(
+        `<line class="staff-ledger" x1="${noteX - 18}" y1="${stepToY(s)}" x2="${noteX + 18}" y2="${stepToY(s)}" />`
+      );
+    }
+  }
+
+  // Armadura de clave de la tonalidad elegida
+  const armaduraSvg = (tonalidad.armadura || [])
+    .map((alt, idx) => {
+      const ax = 78 + idx * 14;
+      const ay = stepToY(alt.step) + 6;
+      return `<text class="staff-accidental" x="${ax}" y="${ay}">${alt.tipo}</text>`;
+    })
+    .join("");
+
+  // Plica hacia arriba debajo de Si4 (step < 4) o hacia abajo desde Si4 (step >= 4)
+  const plicaAbajo = nota.staffStep >= 4;
+  const stemX = plicaAbajo ? noteX - 7.5 : noteX + 7.5;
+  const stemY2 = plicaAbajo ? noteY + 34 : noteY - 34;
+
+  const alteracionNota = nota.alteracion
+    ? `<text class="staff-accidental" x="${noteX - 24}" y="${noteY + 6}">${nota.alteracion}</text>`
+    : "";
+
+  return `
+    <svg class="staff-svg" viewBox="0 0 340 132" role="img" aria-label="Pentagrama en clave de Sol mostrando ${nota.escrita}">
+      ${lineasBase}
+      <!-- Clave de Sol vectorial (anclada sobre la 2ª línea Sol4, independiente de fuentes del sistema) -->
+      <g fill="none" stroke="#0a0a0c" stroke-linecap="round" stroke-linejoin="round">
+        <path
+          stroke-width="2.4"
+          d="M 44 102 C 36 105, 31 99, 34 94 C 37 90, 42 93, 40 97
+             M 44 102 L 48 25 C 49 18, 56 18, 56 26 C 56 38, 34 52, 34 69
+             C 34 83, 46 89, 55 83 C 62 78, 61 67, 52 65 C 44 63, 40 70, 44 76"
+        />
+        <circle cx="37.5" cy="96.5" r="2.6" fill="#0a0a0c" stroke="none" />
+      </g>
+      ${armaduraSvg}
+      ${adicionales.join("")}
+      ${alteracionNota}
+      <circle class="staff-note-halo" cx="${noteX}" cy="${noteY}" r="14" />
+      <ellipse class="staff-note-head" cx="${noteX}" cy="${noteY}" rx="8.5" ry="6.2" transform="rotate(-18 ${noteX} ${noteY})" />
+      <line class="staff-note-stem" x1="${stemX}" y1="${noteY}" x2="${stemX}" y2="${stemY2}" />
+    </svg>
+  `;
+}
+
+function abrirPanelPartitura() {
+  if (estado.panelAbierto === "partitura") {
+    cerrarPanel();
+    return;
+  }
+
+  estado.panelAbierto = "partitura";
+  estado.parteActiva = null;
+
+  drawerKicker.textContent = "Partitura y tonalidad · Mi♭";
+  drawerKicker.className = "bubble-tag bubble-tag--yellow";
+
+  renderizarPanelPartitura();
+  mostrarDrawer();
+  sincronizarBotones();
+}
+
+function renderizarPanelPartitura() {
+  const nota = obtenerNotaActual();
+  const tonalidad =
+    TONALIDADES_SAXO.find((t) => t.id === estado.tonalidadId) || TONALIDADES_SAXO[0];
+
+  const botonesNotas = NOTAS_LAB.map(
+    (n) => `
+      <button
+        type="button"
+        class="note-pill ${nota.presetId === n.id ? "is-active" : ""}"
+        data-score-note="${n.id}"
+      >
+        ${n.etiqueta}
+      </button>
+    `
+  ).join("");
+
+  const botonesTonalidad = TONALIDADES_SAXO.map(
+    (t) => `
+      <button
+        type="button"
+        class="tonality-pill ${t.id === tonalidad.id ? "is-active" : ""}"
+        data-tonality-id="${t.id}"
+      >
+        <strong>${t.escrita} → ${t.concierto}</strong>
+        <span>Armadura: ${t.simbolo}</span>
+      </button>
+    `
+  ).join("");
+
+  drawerBody.innerHTML = `
+    <h2 class="drawer-title">Partitura y tonalidad</h2>
+    <p class="drawer-subtitle">
+      Mirá en tiempo real dónde se escribe cada llave en el pentagrama y qué nota real suena en concierto.
+    </p>
+    <div class="drawer-rule"></div>
+
+    <div class="staff-card">
+      ${renderizarPentagramaSvg(nota, tonalidad)}
+    </div>
+
+    <div class="pitch-compare">
+      <div class="pitch-box">
+        <span class="pitch-box__label">Escrita (Saxo alto)</span>
+        <strong class="pitch-box__value">${nota.escrita}</strong>
+        <span class="pitch-box__meta">Cifrado ${nota.cifrado}${nota.octavaAbierta ? " · +8ª" : ""}</span>
+      </div>
+      <div class="pitch-box">
+        <span class="pitch-box__label">Sonido real (Concierto)</span>
+        <strong class="pitch-box__value">${nota.concierto}</strong>
+        <span class="pitch-box__meta">${nota.cifradoConcierto} · ${nota.freqHz.toFixed(1)} Hz</span>
+      </div>
+    </div>
+
+    <div class="audio-actions">
+      <button type="button" id="btn-play-now" class="audio-btn audio-btn--primary">Escuchar nota</button>
+      <button type="button" id="btn-sustain-now" class="audio-btn audio-btn--sustain ${saxAudio.isSustaining() ? "is-active" : ""}">
+        ${saxAudio.isSustaining() ? "Detener soplo" : "Sostener soplo"}
+      </button>
+    </div>
+
+    <div class="drawer-block">
+      <h3>Tocar escala en el saxofón</h3>
+      <div class="notes-grid">${botonesNotas}</div>
+      <button
+        type="button"
+        id="btn-score-octave"
+        class="octave-toggle ${nota.octavaAbierta ? "is-open" : ""}"
+      >
+        <span>Llave de octava (+8ª)</span>
+        <span>${nota.octavaAbierta ? "Abierta · +8ª" : "Cerrada"}</span>
+      </button>
+    </div>
+
+    <div class="drawer-block">
+      <h3>Tonalidad y armadura de clave</h3>
+      <div class="tonality-grid">${botonesTonalidad}</div>
+      <p style="margin-top: 8px;">${tonalidad.explicacion}</p>
+    </div>
+  `;
+
+  conectarControlesAudioPanel(renderizarPanelPartitura);
+
+  drawerBody.querySelectorAll("[data-score-note]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const n = NOTAS_LAB.find((item) => item.id === btn.dataset.scoreNote);
+      if (!n) return;
+      estado.notaActivaId = n.id;
+      estado.ultimaLlaveTocada = null;
+      saxo3D.setAllKeys(n.cerradas);
+      reproducirNotaActual(1.1);
+      renderizarPanelPartitura();
+      actualizarSatelitesFlujo();
+    });
+  });
+
+  const btnScoreOct = document.getElementById("btn-score-octave");
+  if (btnScoreOct) {
+    btnScoreOct.addEventListener("click", () => {
+      const quedoCerrada = saxo3D.toggleKey("octava");
+      estado.ultimaLlaveTocada = { id: "octava", cerrada: quedoCerrada };
+      reproducirNotaActual(1.0);
+      renderizarPanelPartitura();
+      actualizarSatelitesFlujo();
+    });
+  }
+
+  drawerBody.querySelectorAll("[data-tonality-id]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      estado.tonalidadId = btn.dataset.tonalityId;
+      renderizarPanelPartitura();
     });
   });
 }
@@ -441,6 +721,18 @@ function sincronizarBotones() {
   const esMec = estado.panelAbierto === "mecanica";
   btnMechanics.classList.toggle("is-active", esMec);
   btnMechanics.setAttribute("aria-expanded", String(esMec));
+
+  const esPartitura = estado.panelAbierto === "partitura";
+  btnScore.classList.toggle("is-active", esPartitura);
+  btnScore.setAttribute("aria-expanded", String(esPartitura));
+}
+
+function actualizarBotonSonido() {
+  const on = saxAudio.isEnabled();
+  btnSound.classList.toggle("is-sound-on", on);
+  btnSound.classList.toggle("is-muted", !on);
+  btnSound.setAttribute("aria-pressed", String(on));
+  btnSoundLabel.textContent = on ? "Sonido: sí" : "Silenciado";
 }
 
 function actualizarVisibilidadFlujo() {
@@ -543,7 +835,19 @@ function animarOndaSatelite() {
    -------------------------------------------------------------------------- */
 btnFisonomia.addEventListener("click", abrirFisonomia);
 btnMechanics.addEventListener("click", abrirPanelMecanica);
+btnScore.addEventListener("click", abrirPanelPartitura);
 btnCloseDrawer.addEventListener("click", cerrarPanel);
+
+btnSound.addEventListener("click", () => {
+  const nuevoEstado = !saxAudio.isEnabled();
+  saxAudio.setEnabled(nuevoEstado);
+  actualizarBotonSonido();
+  if (nuevoEstado) {
+    reproducirNotaActual(0.85);
+  }
+  if (estado.panelAbierto === "mecanica") renderizarPanelMecanica();
+  if (estado.panelAbierto === "partitura") renderizarPanelPartitura();
+});
 
 btnAirflow.addEventListener("click", () => {
   estado.flujoActivo = !estado.flujoActivo;
@@ -566,6 +870,7 @@ document.addEventListener("keydown", (e) => {
 
 crearBotonesLaterales();
 actualizarVisibilidadFlujo();
+actualizarBotonSonido();
 animarOndaSatelite();
 
 console.log("Saxofón Alto · Atlas Interactivo cargado correctamente.");

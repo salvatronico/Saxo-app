@@ -27,6 +27,7 @@ SAXO APP/
 │   └── three.min.js                → Motor gráfico local (funciona sin internet ni servidor)
 ├── js/
 │   ├── liquidGlass.js              → Mapa óptico radial para deformación suave en bordes
+│   ├── saxAudio.js                 → Motor de sonido en Mi♭ (síntesis física de saxofón)
 │   └── sax3d.js                    → Saxofón alto PBR, iluminación cinematográfica y viento celeste
 ├── data/
 │   └── anatomia.js                 → Fichas anatómicas, 8 llaves móviles, digitaciones y fisonomía
@@ -44,4 +45,4 @@ SAXO APP/
 - [x] **Commit 2:** Saxofón alto PBR con microdetalles sin superposiciones, estudio años 80 desenfocado con reflejos suaves, flujo de viento celeste translúcido, llaves móviles y cápsulas periféricas.
 - [x] **Commit 3:** Auténtico iOS 26 Liquid Glass más traslúcido, fondo del estudio más nítido y menciones clicables de llaves/piezas en los paneles que enfocan y hacen brillar cada componente en el saxofón.
 - [x] **Commit 4:** Hiperrealismo avanzado con sombras proyectadas reales en tiempo real (`PCFSoftShadowMap`), texturas PBR 1024px con anisotropía, grabado floral dual en campana y anillos de oclusión de soldadura.
-- [ ] **Commit 5:** Sonido real en Mi♭ por llave + apartado gráfico con pentagrama interactivo de tonalidad.
+- [x] **Commit 5:** Sonido real en Mi♭ por llave (`js/saxAudio.js` con ataque de caña, formantes y modo soplo sostenido) + apartado gráfico de **Partitura y tonalidad** con pentagrama interactivo en Clave de Sol, armaduras y transposición en vivo.
