@@ -1,8 +1,12 @@
 # Saxofón Alto · Atlas Interactivo
 
-Aplicación web educativa e interactiva en pantalla completa para explorar la anatomía, fisonomía, mecánica de llaves/zapatillas y el flujo del aire del saxofón alto en Mi bemol (Eb). Diseñada con estética **iOS Liquid Glass**, tipografía variable **Nohemi** y ambientación de estudio de música de los años 80 con biblioteca y lámparas cálidas.
+Aplicación web educativa e interactiva en pantalla completa para explorar la anatomía, fisonomía, mecánica de llaves/zapatillas, partitura con tonalidades y el flujo del aire del saxofón alto en Mi bemol (Eb), con sonido en vivo, estética **iOS 26 Liquid Glass**, tipografía variable **Nohemi** y ambientación de estudio de música de los años 80.
 
-## Cómo abrir la app
+## Probar online
+
+Abrila directo desde PC o celular en: https://salvatronico.github.io/Saxo-app/
+
+## Cómo abrirla localmente
 
 No necesitás servidores ni instalaciones: hacé doble clic en `index.html` para abrirla directamente en Chrome, Edge o Firefox.
 
