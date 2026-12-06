@@ -41,7 +41,7 @@ SAXO APP/
 ## Hoja de ruta por commits
 
 - [x] **Commit 1:** Estructura base del proyecto y conexión HTML + CSS + JS.
-- [x] **Commit 2:** Saxofón alto PBR con microdetalles sin superposiciones, estudio años 80 desenfocado con reflejos suaves, flujo de viento celeste translúcido, llaves móviles, cápsulas periféricas e interfaz iOS Liquid Glass con tipografía variable Nohemi.
-- [ ] **Commit 3:** Audio real en Mi♭ al tocar cada nota o mover las llaves.
-- [ ] **Commit 4:** Tabla de digitaciones completa (registro grave, medio y agudo con llaves de palma).
-- [ ] **Commit 5:** Minijuego interactivo de reconocimiento de partes, mecánica y notas.
+- [x] **Commit 2:** Saxofón alto PBR con microdetalles sin superposiciones, estudio años 80 desenfocado con reflejos suaves, flujo de viento celeste translúcido, llaves móviles y cápsulas periféricas.
+- [x] **Commit 3:** Auténtico iOS 26 Liquid Glass más traslúcido, fondo del estudio más nítido y menciones clicables de llaves/piezas en los paneles que enfocan y hacen brillar cada componente en el saxofón.
+- [ ] **Commit 4:** Hiperrealismo avanzado con sombras proyectadas reales en tiempo real y micro-superficies HD.
+- [ ] **Commit 5:** Sonido real en Mi♭ por llave + apartado gráfico con pentagrama interactivo de tonalidad.

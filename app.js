@@ -110,6 +110,91 @@ function crearBotonesLaterales() {
 }
 
 /* --------------------------------------------------------------------------
+   1B. RESALTAR AUTOMÁTICAMENTE MENCIONES DE LLAVES Y PIEZAS EN LOS PANELES
+   -------------------------------------------------------------------------- */
+const REFERENCIAS_PIEZAS = [
+  { patron: "protectores metálicos plateados", target: "protectores" },
+  { patron: "protectores calados plateados", target: "protectores" },
+  { patron: "protectores plateados", target: "protectores" },
+  { patron: "arco plateado articulado", target: "octava" },
+  { patron: "chimenea de octava", target: "octava" },
+  { patron: "llave de octava", target: "octava" },
+  { patron: "zapatillas de cuero", target: "zapatillas" },
+  { patron: "zapatilla de cuero", target: "zapatillas" },
+  { patron: "zapatillas grandes", target: "campana_grave" },
+  { patron: "cazoletas inferiores", target: "campana_grave" },
+  { patron: "chimeneas de gran diámetro", target: "campana_grave" },
+  { patron: "llaves de palma", target: "palma" },
+  { patron: "mesa de meñique", target: "menique" },
+  { patron: "laterales", target: "laterales" },
+  { patron: "abrazadera metálica", target: "abrazadera" },
+  { patron: "abrazadera dorada", target: "abrazadera" },
+  { patron: "abrazadera", target: "abrazadera" },
+  { patron: "boquilla de ebonita", target: "boquilla" },
+  { patron: "boquilla", target: "boquilla" },
+  { patron: "caña simple", target: "cana" },
+  { patron: "lengüeta de madera", target: "cana" },
+  { patron: "corcho natural", target: "corcho" },
+  { patron: "corcho superior", target: "corcho" },
+  { patron: "codo en U", target: "codo" },
+  { patron: "boca acampanada", target: "campana" },
+  { patron: "boca de la campana", target: "campana" }
+];
+
+const REGEX_REFERENCIAS = new RegExp(
+  "(" +
+    REFERENCIAS_PIEZAS.map((r) =>
+      r.patron.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+    ).join("|") +
+    ")",
+  "gi"
+);
+
+function enriquecerConReferencias(texto) {
+  // Primero convertimos las listas de teclas (Si, La, Sol) y (Fa, Mi, Re) en botones exactos
+  let html = texto
+    .replace(
+      /\(Si, La, Sol\)/g,
+      '(<button type="button" class="part-ref" data-highlight-target="si">Si</button>, ' +
+        '<button type="button" class="part-ref" data-highlight-target="la">La</button>, ' +
+        '<button type="button" class="part-ref" data-highlight-target="sol">Sol</button>)'
+    )
+    .replace(
+      /\(Fa, Mi, Re\)/g,
+      '(<button type="button" class="part-ref" data-highlight-target="fa">Fa</button>, ' +
+        '<button type="button" class="part-ref" data-highlight-target="mi">Mi</button>, ' +
+        '<button type="button" class="part-ref" data-highlight-target="re">Re</button>)'
+    );
+
+  // Luego resaltamos frases de piezas solo fuera de etiquetas HTML ya creadas
+  return html
+    .split(/(<[^>]+>)/g)
+    .map((segmento) => {
+      if (segmento.startsWith("<")) return segmento;
+      return segmento.replace(REGEX_REFERENCIAS, (match) => {
+        const lower = match.toLowerCase();
+        const found = REFERENCIAS_PIEZAS.find((r) => r.patron.toLowerCase() === lower);
+        if (!found) return match;
+        return `<button type="button" class="part-ref" data-highlight-target="${found.target}" title="Ver y resaltar en el saxofón">${match}</button>`;
+      });
+    })
+    .join("");
+}
+
+function conectarReferenciasClicables() {
+  drawerBody.querySelectorAll("[data-highlight-target]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const target = btn.dataset.highlightTarget;
+      saxo3D.highlightTarget(target);
+
+      btn.classList.add("is-pinged");
+      setTimeout(() => btn.classList.remove("is-pinged"), 420);
+    });
+  });
+}
+
+/* --------------------------------------------------------------------------
    2. PANELES FLOTANTES iOS LIQUID GLASS
    -------------------------------------------------------------------------- */
 function abrirParte(idParte) {
@@ -123,21 +208,24 @@ function abrirParte(idParte) {
   drawerKicker.textContent = parte.orden;
   drawerKicker.className = "bubble-tag bubble-tag--yellow";
 
-  const listaPiezas = parte.piezasClave.map((p) => `<li>${p}</li>`).join("");
+  const listaPiezas = parte.piezasClave
+    .map((p) => `<li>${enriquecerConReferencias(p)}</li>`)
+    .join("");
 
   drawerBody.innerHTML = `
     <h2 class="drawer-title">${parte.nombre}</h2>
     <p class="drawer-subtitle">${parte.subtitulo}</p>
     <div class="drawer-rule"></div>
+    <p class="drawer-tip"><span class="drawer-tip__dot"></span>Tocá cualquier pieza resaltada para iluminarla en el saxofón</p>
 
     <div class="drawer-block">
       <h3>Anatomía y comportamiento</h3>
-      <p>${parte.resumen}</p>
+      <p>${enriquecerConReferencias(parte.resumen)}</p>
     </div>
 
     <div class="drawer-block drawer-block--yellow">
       <h3>Flujo del aire en esta zona</h3>
-      <p>${parte.flujoAire}</p>
+      <p>${enriquecerConReferencias(parte.flujoAire)}</p>
     </div>
 
     <div class="drawer-block">
@@ -146,6 +234,7 @@ function abrirParte(idParte) {
     </div>
   `;
 
+  conectarReferenciasClicables();
   mostrarDrawer();
   sincronizarBotones();
 }
@@ -168,7 +257,7 @@ function abrirFisonomia() {
       (card, idx) => `
       <div class="drawer-block ${idx === 0 ? "drawer-block--yellow" : ""}">
         <h3>${card.etiqueta} · ${card.titulo}</h3>
-        <p>${card.texto}</p>
+        <p>${enriquecerConReferencias(card.texto)}</p>
       </div>
     `
     )
@@ -178,12 +267,14 @@ function abrirFisonomia() {
     <h2 class="drawer-title">${FISONOMIA_GENERAL.titulo}</h2>
     <p class="drawer-subtitle">${FISONOMIA_GENERAL.subtitulo}</p>
     <div class="drawer-rule"></div>
-    <p class="drawer-subtitle" style="color: #0a0a0c; font-weight: 600;">
-      ${FISONOMIA_GENERAL.intro}
+    <p class="drawer-tip"><span class="drawer-tip__dot"></span>Tocá cualquier pieza resaltada para iluminarla en el saxofón</p>
+    <p class="drawer-subtitle" style="color: #08080a; font-weight: 600;">
+      ${enriquecerConReferencias(FISONOMIA_GENERAL.intro)}
     </p>
     ${tarjetasHtml}
   `;
 
+  conectarReferenciasClicables();
   mostrarDrawer();
   sincronizarBotones();
 }

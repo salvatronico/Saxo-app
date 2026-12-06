@@ -1,7 +1,5 @@
 /* ==========================================================================
    1. TIPOGRAFÍA VARIABLE "NOHEMI"
-   Sin mayúsculas sostenidas: usamos los grosores reales (400 Regular,
-   500 Medium, 600 SemiBold, 700 Bold, 800 ExtraBold) para jerarquía visual.
    ========================================================================== */
 @font-face {
   font-family: "Nohemi";
@@ -12,55 +10,65 @@
 }
 
 /* ==========================================================================
-   2. PALETA EDITORIAL + VIDRIO LÍQUIDO iOS
+   2. PALETA EDITORIAL + AUTÉNTICO "iOS 26 LIQUID GLASS" TRASLÚCIDO
+   Inspirado en la referencia: vidrio mucho más transparente (deja pasar el
+   estudio y la luz a través), bisel periférico luminoso y texto negro nítido.
    ========================================================================== */
 :root {
-  --bg-studio-fallback: #1d1712;
+  --bg-studio-fallback: #1a140f;
   --yellow-acid: #f4f366;
   --pink-hot: #f0589e;
   --wind-ice: #c8eeff;
   --wind-pale: #e8f8ff;
 
-  --ink-black: #0a0a0c;
-  --ink-dark: #202126;
+  --ink-black: #08080a;
+  --ink-dark: #18191d;
 
+  /* Vidrio líquido cristalino (mucho menos blanco opaco que antes) */
   --lg-fill: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.66) 0%,
-    rgba(250, 248, 244, 0.50) 52%,
-    rgba(255, 244, 248, 0.54) 100%
+    160deg,
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(245, 245, 248, 0.20) 48%,
+    rgba(255, 255, 255, 0.28) 100%
   );
   --lg-fill-panel: linear-gradient(
-    150deg,
-    rgba(255, 255, 255, 0.74) 0%,
-    rgba(249, 247, 243, 0.58) 55%,
-    rgba(255, 245, 249, 0.64) 100%
+    165deg,
+    rgba(255, 255, 255, 0.36) 0%,
+    rgba(244, 244, 247, 0.22) 45%,
+    rgba(255, 255, 255, 0.30) 100%
+  );
+  --lg-inner-pill: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.32) 0%,
+    rgba(235, 236, 240, 0.16) 100%
   );
   --lg-yellow: linear-gradient(
-    145deg,
-    rgba(248, 247, 130, 0.88) 0%,
-    rgba(244, 243, 102, 0.74) 100%
+    150deg,
+    rgba(246, 245, 118, 0.78) 0%,
+    rgba(244, 243, 102, 0.56) 100%
   );
   --lg-pink: linear-gradient(
-    145deg,
-    rgba(246, 124, 180, 0.88) 0%,
-    rgba(240, 88, 158, 0.74) 100%
+    150deg,
+    rgba(245, 112, 174, 0.78) 0%,
+    rgba(240, 88, 158, 0.56) 100%
   );
 
-  --lg-border: rgba(255, 255, 255, 0.7);
+  --lg-border: rgba(255, 255, 255, 0.62);
   --lg-shadow:
-    0 18px 44px rgba(10, 7, 4, 0.34),
-    0 2px 10px rgba(10, 7, 4, 0.16),
-    inset 0 1.5px 2px rgba(255, 255, 255, 0.96),
-    inset 0 -2px 6px rgba(255, 255, 255, 0.44),
-    inset 2px 0 6px rgba(244, 243, 102, 0.14),
-    inset -2px 0 6px rgba(240, 88, 158, 0.14);
+    0 20px 48px rgba(6, 4, 2, 0.34),
+    0 2px 10px rgba(6, 4, 2, 0.16),
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.92),
+    inset 0 -1.5px 3px rgba(255, 255, 255, 0.55),
+    inset 0 0 18px rgba(255, 255, 255, 0.26);
+
+  /* Halo luminoso imperceptible detrás de la tinta negra para legibilidad impecable sobre vidrio claro */
+  --ink-legibility: 0 0 12px rgba(255, 255, 255, 0.52), 0 1px 0 rgba(255, 255, 255, 0.28);
 
   --font-main: "Nohemi", "Segoe UI", system-ui, sans-serif;
 }
 
 /* ==========================================================================
-   3. RESET Y LIENZO FULLSCREEN + ESCENARIO ESTUDIO AÑOS 80 DESENFOCADO
+   3. RESET, LIENZO FULLSCREEN Y FONDO ESTUDIO AÑOS 80 MÁS NÍTIDO
    ========================================================================== */
 * {
   box-sizing: border-box;
@@ -94,28 +102,27 @@ body {
   background-color: var(--bg-studio-fallback);
 }
 
-/* Fondo fotográfico del estudio de música años 80 + biblioteca (leve y desenfocado) */
+/* Desenfoque mucho más leve (4.5px) para distinguir madera, biblioteca y lámparas cálidas */
 .studio-backdrop {
   position: absolute;
-  inset: -6%;
+  inset: -4%;
   z-index: 0;
   background-color: #211812;
   background-size: cover;
   background-position: 50% 50%;
-  filter: blur(11px) brightness(0.72) contrast(0.96) saturate(0.86);
-  transform: scale(1.06);
+  filter: blur(4.5px) brightness(0.84) contrast(0.98) saturate(0.9);
+  transform: scale(1.04);
   transition: transform 0.12s linear;
   pointer-events: none;
 }
 
-/* Viñeta cálida cinematográfica suave que enmarca el saxo sin sobrecargar */
 .studio-vignette {
   position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
   background:
-    radial-gradient(circle at 50% 48%, rgba(255, 224, 178, 0.06) 0%, rgba(18, 13, 9, 0.42) 66%, rgba(10, 7, 5, 0.72) 100%);
+    radial-gradient(circle at 50% 48%, rgba(255, 224, 178, 0.04) 0%, rgba(16, 11, 8, 0.26) 66%, rgba(8, 6, 4, 0.56) 100%);
 }
 
 .sax-canvas-host {
@@ -152,7 +159,7 @@ body {
   line-height: 0.9;
   letter-spacing: -0.03em;
   color: var(--yellow-acid);
-  text-shadow: 0 8px 28px rgba(10, 7, 4, 0.42);
+  text-shadow: 0 8px 28px rgba(10, 7, 4, 0.45);
 }
 
 .stagger-word .ch { display: inline-block; }
@@ -175,29 +182,31 @@ body {
 .editorial-hint {
   font-size: 0.78rem;
   font-weight: 500;
-  color: rgba(249, 245, 236, 0.88);
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  color: rgba(249, 245, 236, 0.92);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
 }
 
 /* ==========================================================================
-   5. EFECTO "iOS LIQUID GLASS" CON REFRACCIÓN SUAVE EN BORDES
+   5. MOTOR VISUAL "iOS 26 LIQUID GLASS" (traslúcido + refracción de bordes)
    ========================================================================== */
 .liquid-glass,
 .bubble-btn {
   position: relative;
   color: var(--ink-black);
+  text-shadow: var(--ink-legibility);
   border: 1px solid var(--lg-border);
   box-shadow: var(--lg-shadow);
 
-  backdrop-filter: blur(18px) saturate(185%) brightness(1.06);
-  -webkit-backdrop-filter: blur(18px) saturate(185%) brightness(1.06);
+  /* Eleva ligeramente el brillo detrás del cristal para mantener contraste negro sin opacar a blanco */
+  backdrop-filter: blur(18px) brightness(1.32) contrast(0.96) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) brightness(1.32) contrast(0.96) saturate(145%);
 }
 
 @supports (backdrop-filter: url(#ios-liquid-glass)) {
   .liquid-glass,
   .bubble-btn {
-    backdrop-filter: blur(12px) url(#ios-liquid-glass) saturate(185%) brightness(1.07);
-    -webkit-backdrop-filter: blur(12px) url(#ios-liquid-glass) saturate(185%) brightness(1.07);
+    backdrop-filter: blur(14px) url(#ios-liquid-glass) brightness(1.34) contrast(0.95) saturate(150%);
+    -webkit-backdrop-filter: blur(14px) url(#ios-liquid-glass) brightness(1.34) contrast(0.95) saturate(150%);
   }
 }
 
@@ -205,34 +214,36 @@ body {
   background: var(--lg-fill-panel);
 }
 
+/* Reflejo superior sutil de vidrio líquido */
 .liquid-glass::before,
 .bubble-btn::before {
   content: "";
   position: absolute;
-  inset: 1px 12px auto 12px;
-  height: 34%;
+  inset: 1px 10px auto 10px;
+  height: 30%;
   border-radius: inherit;
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.62) 0%,
+    rgba(255, 255, 255, 0.44) 0%,
     rgba(255, 255, 255, 0) 100%
   );
   pointer-events: none;
 }
 
+/* Aro periférico especular envolvente tipo lente iOS 26 */
 .liquid-glass::after,
 .bubble-btn::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  padding: 1.25px;
+  padding: 1.4px;
   background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.92),
-    rgba(244, 243, 102, 0.30) 38%,
-    rgba(240, 88, 158, 0.28) 68%,
-    rgba(255, 255, 255, 0.78)
+    140deg,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(255, 255, 255, 0.34) 35%,
+    rgba(255, 255, 255, 0.18) 65%,
+    rgba(255, 255, 255, 0.88) 100%
   );
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
@@ -252,12 +263,13 @@ body {
   font-weight: 700;
   letter-spacing: -0.005em;
   color: var(--ink-black);
-  border: 1px solid rgba(10, 10, 12, 0.16);
-  box-shadow: inset 0 1.5px 2px rgba(255, 255, 255, 0.75);
+  text-shadow: none;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.72);
 }
 
-.bubble-tag--yellow { background: var(--yellow-acid); }
-.bubble-tag--pink { background: var(--pink-hot); }
+.bubble-tag--yellow { background: rgba(244, 243, 102, 0.88); }
+.bubble-tag--pink { background: rgba(240, 88, 158, 0.84); }
 
 /* ==========================================================================
    6. BOTONES FLOTANTES A LOS COSTADOS
@@ -306,7 +318,7 @@ body {
   height: 2px;
   margin: 2px 0 2px 11px;
   border-radius: 999px;
-  background: rgba(244, 243, 102, 0.55);
+  background: rgba(255, 255, 255, 0.45);
 }
 
 .bubble-btn {
@@ -314,7 +326,7 @@ body {
   align-items: center;
   gap: 10px;
   height: 44px;
-  padding: 0 15px 0 7px;
+  padding: 0 16px 0 7px;
   border-radius: 999px;
   background: var(--lg-fill);
   font-family: var(--font-main);
@@ -332,10 +344,11 @@ body {
 .bubble-btn:hover {
   transform: translateY(-2px) scale(1.04);
   font-weight: 700;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.48), rgba(248, 248, 252, 0.28));
   box-shadow:
-    0 22px 46px rgba(10, 7, 4, 0.38),
-    inset 0 2px 3px rgba(255, 255, 255, 1),
-    inset 0 -3px 8px rgba(244, 243, 102, 0.32);
+    0 22px 48px rgba(6, 4, 2, 0.4),
+    inset 0 1.5px 2.5px rgba(255, 255, 255, 0.98),
+    inset 0 0 20px rgba(255, 255, 255, 0.36);
 }
 
 .bubble-btn:active {
@@ -351,7 +364,8 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: rgba(10, 10, 12, 0.09);
+  background: rgba(255, 255, 255, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.52);
   color: var(--ink-black);
   font-size: 0.78rem;
   font-weight: 700;
@@ -359,7 +373,8 @@ body {
 }
 
 .bubble-btn__icon--pink {
-  background: var(--pink-hot);
+  background: rgba(240, 88, 158, 0.85);
+  border-color: rgba(255, 255, 255, 0.65);
   color: var(--ink-black);
 }
 
@@ -372,19 +387,23 @@ body {
 .bubble-btn.is-active {
   background: var(--lg-yellow);
   font-weight: 700;
+  text-shadow: none;
 }
 
 .bubble-btn.is-active .bubble-btn__icon {
   background: var(--ink-black);
+  border-color: var(--ink-black);
   color: var(--yellow-acid);
 }
 
 .bubble-btn--airflow.is-active {
   background: var(--lg-pink);
+  text-shadow: none;
 }
 
 .bubble-btn--airflow.is-active .bubble-btn__icon {
   background: var(--ink-black);
+  border-color: var(--ink-black);
   color: var(--pink-hot);
 }
 
@@ -406,6 +425,7 @@ body {
   border: none;
   background: transparent;
   color: var(--ink-black);
+  text-shadow: var(--ink-legibility);
   font-family: var(--font-main);
   font-size: 1.05rem;
   font-weight: 700;
@@ -417,7 +437,7 @@ body {
 }
 
 .zoom-btn:hover {
-  background: rgba(244, 243, 102, 0.85);
+  background: rgba(255, 255, 255, 0.42);
   transform: scale(1.06);
 }
 
@@ -426,12 +446,12 @@ body {
 }
 
 /* ==========================================================================
-   7. CÁPSULAS SATÉLITE PERIFÉRICAS (sin bloquear la visual central)
+   7. CÁPSULAS SATÉLITE PERIFÉRICAS
    ========================================================================== */
 .sat-card {
   position: fixed;
   z-index: 18;
-  border-radius: 24px;
+  border-radius: 26px;
   padding: 13px 16px;
   display: flex;
   flex-direction: column;
@@ -493,7 +513,7 @@ body {
 .sat-desc {
   position: relative;
   z-index: 1;
-  font-size: 0.8rem;
+  font-size: 0.81rem;
   font-weight: 500;
   line-height: 1.42;
   color: var(--ink-black);
@@ -505,13 +525,14 @@ body {
   font-size: 0.73rem;
   font-weight: 600;
   color: var(--ink-black);
-  background: rgba(255, 255, 255, 0.56);
-  border: 1px solid rgba(10, 10, 12, 0.16);
+  background: rgba(255, 255, 255, 0.34);
+  border: 1px solid rgba(255, 255, 255, 0.56);
 }
 
 .sat-pill--yellow {
-  background: var(--yellow-acid);
+  background: rgba(244, 243, 102, 0.84);
   font-weight: 700;
+  text-shadow: none;
 }
 
 .column-meter__track {
@@ -519,9 +540,9 @@ body {
   z-index: 1;
   height: 10px;
   border-radius: 999px;
-  background: rgba(10, 10, 12, 0.14);
+  background: rgba(10, 10, 12, 0.16);
   overflow: hidden;
-  border: 1px solid rgba(10, 10, 12, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.45);
 }
 
 .column-meter__fill {
@@ -544,8 +565,8 @@ body {
 .wave-scope {
   position: relative;
   z-index: 1;
-  background: rgba(10, 10, 12, 0.08);
-  border: 1px solid rgba(10, 10, 12, 0.16);
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.48);
   border-radius: 14px;
   padding: 2px 8px;
   display: flex;
@@ -566,16 +587,16 @@ body {
 }
 
 /* ==========================================================================
-   8. PANEL INFORMATIVO FLOTANTE (cerrado por defecto)
+   8. PANEL INFORMATIVO FLOTANTE "iOS 26 LIQUID GLASS"
    ========================================================================== */
 .info-drawer {
   position: fixed;
   top: 20px;
   right: 20px;
   z-index: 30;
-  width: min(410px, calc(100vw - 40px));
+  width: min(414px, calc(100vw - 40px));
   max-height: calc(100vh - 132px);
-  border-radius: 32px;
+  border-radius: 34px;
   padding: 20px 20px 22px;
   display: flex;
   flex-direction: column;
@@ -609,9 +630,10 @@ body {
   width: 36px;
   height: 36px;
   border-radius: 999px;
-  border: 1px solid rgba(10, 10, 12, 0.18);
-  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  background: var(--lg-inner-pill);
   color: var(--ink-black);
+  text-shadow: var(--ink-legibility);
   font-family: var(--font-main);
   font-size: 1.35rem;
   font-weight: 600;
@@ -620,12 +642,13 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: inset 0 1.5px 2px rgba(255, 255, 255, 0.95);
+  box-shadow: inset 0 1.5px 2px rgba(255, 255, 255, 0.9);
   transition: transform 0.2s ease, background 0.18s ease;
 }
 
 .close-bubble:hover {
-  background: var(--pink-hot);
+  background: rgba(240, 88, 158, 0.82);
+  text-shadow: none;
   transform: rotate(90deg) scale(1.06);
 }
 
@@ -636,14 +659,14 @@ body {
   padding-right: 4px;
   display: flex;
   flex-direction: column;
-  gap: 13px;
+  gap: 12px;
 }
 
 .info-drawer__body::-webkit-scrollbar {
   width: 5px;
 }
 .info-drawer__body::-webkit-scrollbar-thumb {
-  background: rgba(10, 10, 12, 0.24);
+  background: rgba(10, 10, 12, 0.26);
   border-radius: 999px;
 }
 
@@ -663,22 +686,25 @@ body {
 }
 
 .drawer-rule {
-  height: 1.5px;
+  height: 1px;
   width: 100%;
-  background: rgba(10, 10, 12, 0.8);
+  background: linear-gradient(90deg, rgba(10, 10, 12, 0.55), rgba(255, 255, 255, 0.55));
 }
 
+/* Bloques interiores inspirados en las cápsulas internas del iOS 26 Liquid Glass */
 .drawer-block {
-  background: rgba(255, 255, 255, 0.46);
-  border: 1px solid rgba(10, 10, 12, 0.12);
-  border-radius: 20px;
+  background: var(--lg-inner-pill);
+  border: 1px solid rgba(255, 255, 255, 0.52);
+  border-radius: 22px;
   padding: 13px 15px;
-  box-shadow: inset 0 1.5px 2px rgba(255, 255, 255, 0.8);
+  box-shadow:
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.8),
+    0 6px 18px rgba(8, 6, 4, 0.08);
 }
 
 .drawer-block--yellow {
-  background: rgba(244, 243, 102, 0.56);
-  border-color: rgba(10, 10, 12, 0.22);
+  background: linear-gradient(155deg, rgba(244, 243, 102, 0.42), rgba(255, 255, 255, 0.24));
+  border-color: rgba(255, 255, 255, 0.68);
 }
 
 .drawer-block h3 {
@@ -690,9 +716,9 @@ body {
 }
 
 .drawer-block p {
-  font-size: 0.86rem;
-  font-weight: 400;
-  line-height: 1.48;
+  font-size: 0.87rem;
+  font-weight: 500;
+  line-height: 1.52;
   color: var(--ink-black);
 }
 
@@ -700,7 +726,7 @@ body {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
 }
 
 .drawer-list li {
@@ -708,7 +734,7 @@ body {
   padding-left: 16px;
   font-size: 0.85rem;
   font-weight: 500;
-  line-height: 1.42;
+  line-height: 1.46;
   color: var(--ink-black);
 }
 
@@ -725,7 +751,71 @@ body {
 }
 
 /* ==========================================================================
-   9. CONTROLES DEL LABORATORIO DE LLAVES Y HUECOS
+   9. PALABRAS CLICABLES EN PANELES (resaltan e iluminan esa pieza en el saxo)
+   ========================================================================== */
+.part-ref {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px 1px 7px;
+  margin: 0 1px;
+  border-radius: 999px;
+  border: 1px solid rgba(10, 10, 12, 0.24);
+  background: rgba(244, 243, 102, 0.72);
+  color: var(--ink-black);
+  text-shadow: none;
+  font-family: var(--font-main);
+  font-size: inherit;
+  font-weight: 700;
+  line-height: 1.35;
+  cursor: pointer;
+  vertical-align: baseline;
+  box-shadow: inset 0 1px 1.5px rgba(255, 255, 255, 0.85);
+  transition: transform 0.16s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.part-ref::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--pink-hot);
+  flex-shrink: 0;
+}
+
+.part-ref:hover {
+  background: var(--yellow-acid);
+  transform: translateY(-1px) scale(1.03);
+  box-shadow:
+    0 4px 12px rgba(244, 243, 102, 0.45),
+    inset 0 1px 2px rgba(255, 255, 255, 0.95);
+}
+
+.part-ref:active,
+.part-ref.is-pinged {
+  background: var(--pink-hot);
+  transform: scale(0.98);
+}
+
+.drawer-tip {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink-dark);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.drawer-tip__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--pink-hot);
+  display: inline-block;
+}
+
+/* ==========================================================================
+   10. CONTROLES DEL LABORATORIO DE LLAVES Y HUECOS
    ========================================================================== */
 .notes-grid {
   display: grid;
@@ -736,9 +826,10 @@ body {
 .note-pill {
   padding: 9px 6px;
   border-radius: 14px;
-  border: 1px solid rgba(10, 10, 12, 0.18);
-  background: rgba(255, 255, 255, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.56);
+  background: var(--lg-inner-pill);
   color: var(--ink-black);
+  text-shadow: var(--ink-legibility);
   font-family: var(--font-main);
   font-size: 0.86rem;
   font-weight: 600;
@@ -748,13 +839,14 @@ body {
 
 .note-pill:hover {
   transform: translateY(-1px);
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.52);
 }
 
 .note-pill.is-active {
-  background: var(--yellow-acid);
-  border-color: var(--ink-black);
+  background: rgba(244, 243, 102, 0.86);
+  border-color: rgba(10, 10, 12, 0.45);
   font-weight: 700;
+  text-shadow: none;
 }
 
 .octave-toggle {
@@ -762,9 +854,10 @@ body {
   margin-top: 8px;
   padding: 10px 14px;
   border-radius: 16px;
-  border: 1px solid rgba(10, 10, 12, 0.22);
-  background: rgba(255, 255, 255, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.56);
+  background: var(--lg-inner-pill);
   color: var(--ink-black);
+  text-shadow: var(--ink-legibility);
   font-family: var(--font-main);
   font-size: 0.84rem;
   font-weight: 600;
@@ -776,9 +869,10 @@ body {
 }
 
 .octave-toggle.is-open {
-  background: var(--pink-hot);
-  border-color: var(--ink-black);
+  background: rgba(240, 88, 158, 0.82);
+  border-color: rgba(10, 10, 12, 0.42);
   font-weight: 700;
+  text-shadow: none;
 }
 
 .keys-stack {
@@ -790,10 +884,11 @@ body {
 .key-row {
   width: 100%;
   padding: 9px 12px;
-  border-radius: 15px;
-  border: 1px solid rgba(10, 10, 12, 0.15);
-  background: rgba(255, 255, 255, 0.52);
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: var(--lg-inner-pill);
   color: var(--ink-black);
+  text-shadow: var(--ink-legibility);
   font-family: var(--font-main);
   display: flex;
   align-items: center;
@@ -805,7 +900,7 @@ body {
 }
 
 .key-row:hover {
-  background: rgba(255, 255, 255, 0.82);
+  background: rgba(255, 255, 255, 0.44);
   transform: translateX(2px);
 }
 
@@ -819,7 +914,7 @@ body {
 .key-row__zone {
   display: block;
   font-size: 0.73rem;
-  font-weight: 400;
+  font-weight: 500;
   color: var(--ink-dark);
 }
 
@@ -828,6 +923,7 @@ body {
   border-radius: 999px;
   font-size: 0.72rem;
   font-weight: 700;
+  text-shadow: none;
   border: 1px solid rgba(10, 10, 12, 0.2);
   flex-shrink: 0;
 }
@@ -838,7 +934,7 @@ body {
 }
 
 .key-state-chip--open {
-  background: var(--yellow-acid);
+  background: rgba(244, 243, 102, 0.9);
   color: var(--ink-black);
 }
 
@@ -848,7 +944,7 @@ body {
 }
 
 /* ==========================================================================
-   10. RESPONSIVE
+   11. RESPONSIVE
    ========================================================================== */
 @media (max-width: 900px) {
   .bubble-btn {

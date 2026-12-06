@@ -422,6 +422,8 @@
       this._lastWindSignature = "";
       this.windTextures = [];
       this.windWaveRings = [];
+      this.highlightTargets = {};
+      this.activeHighlight = null;
 
       this._initRenderer();
       this._initLights();
@@ -622,6 +624,20 @@
       });
     }
 
+    _registerHighlight(id, objects, focus, keyId) {
+      const meshes = [];
+      const list = Array.isArray(objects) ? objects : [objects];
+      list.forEach((obj) => {
+        if (!obj) return;
+        obj.traverse((child) => {
+          if (child.isMesh && child.material && child.material.emissive) {
+            meshes.push(child);
+          }
+        });
+      });
+      this.highlightTargets[id] = { meshes, focus, keyId: keyId || null };
+    }
+
     // Radio exacto del cuerpo cónico a cualquier altura Y (proporciones estilizadas reales)
     _bodyRadiusAtY(y) {
       const t = (3.35 - y) / (3.35 - -2.85);
@@ -810,7 +826,8 @@
         }
       }
       mpGeo.computeVertexNormals();
-      mpMount.add(new THREE.Mesh(mpGeo, this.mats.ebonite));
+      const mpBodyMesh = new THREE.Mesh(mpGeo, this.mats.ebonite);
+      mpMount.add(mpBodyMesh);
 
       // Anillo dorado decorativo fino en la base de la boquilla
       const mpRing = new THREE.Mesh(
@@ -831,6 +848,7 @@
       mpMount.add(this.reedMesh);
 
       // Abrazadera dorada de doble banda con tornillos inferiores (estrictamente exterior)
+      const ligatureMeshes = [];
       [0.32, 0.50].forEach((bx, idx) => {
         const rB = idx === 0 ? 0.186 : 0.172;
         const band = new THREE.Mesh(
@@ -840,6 +858,7 @@
         band.rotation.z = Math.PI / 2;
         band.position.set(bx, -0.006, 0);
         mpMount.add(band);
+        ligatureMeshes.push(band);
 
         const stem = new THREE.Mesh(
           new THREE.CylinderGeometry(0.024, 0.024, 0.11, 14),
@@ -847,6 +866,7 @@
         );
         stem.position.set(bx, -rB - 0.04, 0);
         mpMount.add(stem);
+        ligatureMeshes.push(stem);
 
         const knob = new THREE.Mesh(
           new THREE.CylinderGeometry(0.05, 0.05, 0.048, 18),
@@ -854,6 +874,7 @@
         );
         knob.position.set(bx, -rB - 0.095, 0);
         mpMount.add(knob);
+        ligatureMeshes.push(knob);
       });
 
       mouthGroup.add(mpMount);
@@ -955,6 +976,23 @@
         escapeDir: pipOut.clone(),
         boreT: 0.14
       };
+
+      // Registros de resaltado con foco para piezas de boquilla y tudel
+      this._registerHighlight("boquilla", [mpBodyMesh, mpRing], {
+        targetX: -1.8, targetY: 5.0, yaw: -0.3, pitch: 0.06, dist: 3.8
+      });
+      this._registerHighlight("cana", [this.reedMesh], {
+        targetX: -1.85, targetY: 4.88, yaw: -0.45, pitch: -0.22, dist: 3.4
+      });
+      this._registerHighlight("abrazadera", ligatureMeshes, {
+        targetX: -1.72, targetY: 4.92, yaw: -0.22, pitch: -0.1, dist: 3.5
+      });
+      this._registerHighlight("corcho", [corkMesh], {
+        targetX: -1.25, targetY: 4.72, yaw: -0.24, pitch: 0.08, dist: 3.6
+      });
+      this._registerHighlight("octava", [octPivot, pipMesh], {
+        targetX: -0.45, targetY: 4.35, yaw: -0.18, pitch: 0.18, dist: 3.8
+      }, "octava");
     }
 
     /* ----------------------------------------------------------------------
@@ -1137,6 +1175,7 @@
 
       // --- LLAVES AUXILIARES NO INTERACTIVAS (estrictamente fuera de la superficie) ---
       // 1. Llaves de palma mano izquierda (lado superior derecho)
+      const palmGroup = new THREE.Group();
       [
         { y: 2.34, ang: 1.08, off: 0.24, rz: -0.28, len: 0.28 },
         { y: 1.88, ang: 1.18, off: 0.28, rz: -0.34, len: 0.30 },
@@ -1150,18 +1189,20 @@
         spoon.scale.set(0.65, 1, 1.3);
         spoon.position.copy(pos);
         spoon.rotation.z = p.rz;
-        group.add(spoon);
+        palmGroup.add(spoon);
 
         const base = this._bodySurfacePoint(p.y - 0.12, p.ang - 0.08, 0.02);
-        group.add(
+        palmGroup.add(
           new THREE.Mesh(
             new THREE.TubeGeometry(new THREE.LineCurve3(base, pos), 4, 0.018, 8, false),
             this.mats.silver
           )
         );
       });
+      group.add(palmGroup);
 
       // 2. Llaves laterales mano derecha (trinos)
+      const sideKeysGroup = new THREE.Group();
       [0.42, 0.10, -0.20].forEach((sy) => {
         const pos = this._bodySurfacePoint(sy, 1.25, 0.25);
         const paddle = new THREE.Mesh(
@@ -1171,10 +1212,12 @@
         paddle.scale.set(0.7, 1, 1.2);
         paddle.position.copy(pos);
         paddle.rotation.z = 0.1;
-        group.add(paddle);
+        sideKeysGroup.add(paddle);
       });
+      group.add(sideKeysGroup);
 
       // 3. Mesa de meñique izquierdo con rodillos negros (ubicada claramente en el flanco derecho-frontal)
+      const pinkyGroup = new THREE.Group();
       [
         { y: 0.90, ang: 0.78, w: 0.21, h: 0.12, roller: true },
         { y: 0.75, ang: 0.84, w: 0.19, h: 0.11, roller: true },
@@ -1188,7 +1231,7 @@
         );
         plate.position.copy(pos);
         plate.rotation.y = sp.ang;
-        group.add(plate);
+        pinkyGroup.add(plate);
 
         if (sp.roller) {
           const rPos = this._bodySurfacePoint(sp.y - 0.045, sp.ang, 0.285);
@@ -1199,9 +1242,10 @@
           roller.rotation.z = Math.PI / 2;
           roller.rotation.y = sp.ang;
           roller.position.copy(rPos);
-          group.add(roller);
+          pinkyGroup.add(roller);
         }
       });
+      group.add(pinkyGroup);
 
       // 4. Llaves de meñique derecho (Mi♭ y Do grave con rodillos en el flanco inferior izquierdo)
       [-2.18, -2.38].forEach((py, idx) => {
@@ -1255,6 +1299,7 @@
       });
 
       // --- 6 LLAVES FUNDAMENTALES INTERACTIVAS (MÓVILES) ---
+      const allPadMeshes = [];
       const mainKeysSpec = [
         { id: "si", y: 2.18, cupR: 0.162, boreT: 0.33 },
         { id: "la", y: 1.54, cupR: 0.180, boreT: 0.38 },
@@ -1344,6 +1389,7 @@
         pad.rotation.x = Math.PI / 2;
         pad.position.set(dxCup, 0, 0.008);
         pivot.add(pad);
+        allPadMeshes.push(pad);
 
         const resonator = new THREE.Mesh(
           new THREE.CylinderGeometry(spec.cupR * 0.48, spec.cupR * 0.52, 0.014, 24),
@@ -1384,8 +1430,28 @@
 
       this._tagPart(group, "cuerpo");
       mainKeysSpec.forEach((spec) => {
-        this._tagPart(this.keyObjects[spec.id].pivot, "cuerpo", spec.id);
+        const kObj = this.keyObjects[spec.id];
+        this._tagPart(kObj.pivot, "cuerpo", spec.id);
+        this._registerHighlight(
+          spec.id,
+          [kObj.pivot],
+          { targetX: 0.0, targetY: spec.y, yaw: 0.34, pitch: 0.04, dist: 4.4 },
+          spec.id
+        );
       });
+
+      this._registerHighlight("palma", [palmGroup], {
+        targetX: 0.4, targetY: 1.88, yaw: 0.82, pitch: 0.08, dist: 4.2
+      });
+      this._registerHighlight("laterales", [sideKeysGroup], {
+        targetX: 0.45, targetY: 0.1, yaw: 0.92, pitch: 0.02, dist: 4.3
+      });
+      this._registerHighlight("menique", [pinkyGroup], {
+        targetX: 0.38, targetY: 0.72, yaw: 0.72, pitch: 0.02, dist: 4.1
+      });
+      this._registerHighlight("zapatillas", allPadMeshes, {
+        targetX: 0.0, targetY: 0.3, yaw: 0.62, pitch: 0.04, dist: 4.8
+      }, "fa");
 
       this.saxRoot.add(group);
     }
@@ -1550,6 +1616,7 @@
       group.add(gravePivot);
 
       // Protectores calados plateados arqueados estrictamente por FUERA de las cazoletas (extraZ = +0.36)
+      const guardsGroup = new THREE.Group();
       const mainGuardPts = [0.26, 0.36, 0.48, 0.62, 0.76].map((t) =>
         bowFrontPt(t, t === 0.26 || t === 0.76 ? 0.18 : 0.37)
       );
@@ -1557,14 +1624,14 @@
         new THREE.TubeGeometry(new THREE.CatmullRomCurve3(mainGuardPts), 48, 0.064, 16, false),
         this.mats.silver
       );
-      group.add(guardRibbon);
+      guardsGroup.add(guardRibbon);
 
       const innerGuardPts = [0.32, 0.44, 0.58, 0.72].map((t) => {
         const pt = bowFrontPt(t, 0.34);
         pt.x -= 0.16;
         return pt;
       });
-      group.add(
+      guardsGroup.add(
         new THREE.Mesh(
           new THREE.TubeGeometry(new THREE.CatmullRomCurve3(innerGuardPts), 36, 0.04, 14, false),
           this.mats.silver
@@ -1575,7 +1642,7 @@
       [0.26, 0.48, 0.76].forEach((t) => {
         const surf = bowFrontPt(t, -0.01);
         const top = bowFrontPt(t, t === 0.48 ? 0.37 : 0.18);
-        group.add(
+        guardsGroup.add(
           new THREE.Mesh(
             new THREE.TubeGeometry(new THREE.LineCurve3(surf, top), 4, 0.045, 14, false),
             this.mats.silver
@@ -1587,8 +1654,9 @@
         );
         screw.rotation.x = Math.PI / 2;
         screw.position.copy(top).add(new THREE.Vector3(0, 0, 0.025));
-        group.add(screw);
+        guardsGroup.add(screw);
       });
+      group.add(guardsGroup);
 
       this._tagPart(group, "campana");
       this._tagPart(gravePivot, "campana", "campana_grave");
@@ -1604,6 +1672,19 @@
         escapeDir: new THREE.Vector3(0.22, 0.06, 0.97).normalize(),
         boreT: 0.86
       };
+
+      this._registerHighlight("campana_grave", [gravePivot], {
+        targetX: 0.9, targetY: -2.95, yaw: 0.42, pitch: -0.06, dist: 5.0
+      }, "campana_grave");
+      this._registerHighlight("protectores", [guardsGroup], {
+        targetX: 1.0, targetY: -3.05, yaw: 0.48, pitch: -0.05, dist: 5.2
+      });
+      this._registerHighlight("codo", [bowBellMesh], {
+        targetX: 0.8, targetY: -3.55, yaw: 0.25, pitch: -0.14, dist: 5.8
+      });
+      this._registerHighlight("campana", [bellRim, bowBellMesh], {
+        targetX: 1.9, targetY: -0.85, yaw: 0.42, pitch: 0.24, dist: 5.4
+      });
 
       this.bellEscapePos = bellEnd.clone();
       this.bellEscapeDir = bellTan.clone();
@@ -1888,6 +1969,45 @@
       this.drawerOffset = isOpen ? 1.1 : 0;
     }
 
+    _clearActiveHighlight() {
+      if (!this.activeHighlight) return;
+      this.activeHighlight.meshes.forEach((m) => {
+        if (m.material && m.material.emissive) {
+          m.material.emissive.setHex(0x000000);
+          m.material.emissiveIntensity = 1.0;
+        }
+      });
+      this.activeHighlight = null;
+    }
+
+    // Enfoca una pieza/llave específica y la hace brillar (y pulsar si es móvil)
+    highlightTarget(targetId) {
+      const target = this.highlightTargets[targetId];
+      if (!target) return;
+
+      this._clearActiveHighlight();
+
+      // Clonamos el material solo en la pieza enfocada para que no brille nada ajeno
+      target.meshes.forEach((m) => {
+        if (!m.userData._isolatedMat && m.material && m.material.clone) {
+          m.material = m.material.clone();
+          m.userData._isolatedMat = true;
+        }
+      });
+
+      this.activeHighlight = {
+        id: targetId,
+        meshes: target.meshes,
+        keyId: target.keyId,
+        start: this.clock.getElapsedTime(),
+        duration: 3.0
+      };
+
+      if (target.focus) {
+        this.focusPart(this.selectedPart, target.focus);
+      }
+    }
+
     /* ----------------------------------------------------------------------
        7. CONTROLES DE CÁMARA Y CLICS
        ---------------------------------------------------------------------- */
@@ -2017,16 +2137,45 @@
         this.callbacks.onCameraOrbit(this.cameraState.yaw, this.cameraState.pitch);
       }
 
-      // Animación suave de las llaves articuladas
+      // Animación suave de las llaves articuladas (+ pulso mecánico si está resaltada)
+      const hl = this.activeHighlight;
+      let hlProgress = 0;
+      let hlWave = 0;
+      if (hl) {
+        hlProgress = (elapsed - hl.start) / hl.duration;
+        if (hlProgress >= 1) {
+          this._clearActiveHighlight();
+        } else {
+          const fade = hlProgress > 0.72 ? (1 - hlProgress) / 0.28 : 1;
+          hlWave = (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(hlProgress * Math.PI * 5))) * fade;
+          hl.meshes.forEach((m) => {
+            if (m.material && m.material.emissive) {
+              m.material.emissive.setHex(0xf4f366);
+              m.material.emissiveIntensity = 0.85 * hlWave;
+            }
+          });
+        }
+      }
+
       Object.keys(this.keyObjects).forEach((id) => {
         const k = this.keyObjects[id];
         const isClosed = this.keyClosedState[id];
-        const goalAngle = isClosed ? 0 : k.openAngle;
+        let goalAngle = isClosed ? 0 : k.openAngle;
+
+        // Si el usuario cliqueó esta llave desde el texto, la movemos suavemente para mostrarla
+        if (this.activeHighlight && this.activeHighlight.keyId === id) {
+          const demoLift = Math.sin(hlProgress * Math.PI * 3) * 0.5 + 0.5;
+          goalAngle = k.openAngle * (0.35 + 0.65 * demoLift);
+        }
+
         k.currentAngle += (goalAngle - k.currentAngle) * (1 - Math.exp(-14 * dt));
         k.pivot.rotation[k.axis] = k.currentAngle;
 
-        const isHover = this.hoveredKeyId === id;
-        k.cupMat.emissive.setHex(isHover ? 0x4b4a14 : 0x000000);
+        const isHighlightedKey = this.activeHighlight && this.activeHighlight.keyId === id;
+        if (!isHighlightedKey) {
+          const isHover = this.hoveredKeyId === id;
+          k.cupMat.emissive.setHex(isHover ? 0x4b4a14 : 0x000000);
+        }
       });
 
       // Micro-vibración de la caña cuando el viento fluye

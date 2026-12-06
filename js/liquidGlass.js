@@ -1,9 +1,8 @@
 /* ==========================================================================
-   FILTRO ÓPTICO "iOS LIQUID GLASS" (js/liquidGlass.js)
-   Genera en memoria un mapa de desplazamiento radial suave (borde biselado)
-   para el filtro SVG <feDisplacementMap>, logrando la refracción y deformación
-   óptica característica de los bordes del vidrio líquido de Apple iOS,
-   manteniendo el centro limpio para leer texto negro con máxima nitidez.
+   FILTRO ÓPTICO "iOS 26 LIQUID GLASS" (js/liquidGlass.js)
+   Genera un mapa de desplazamiento radial con bisel refractivo pronunciado
+   en los bordes (estilo lente de vidrio líquido de iOS 26) y centro cristalino
+   sin distorsión para mantener la máxima nitidez en el texto negro.
    ========================================================================== */
 
 (function initIosLiquidGlass() {
@@ -20,15 +19,14 @@
   const imgData = ctx.createImageData(size, size);
   const data = imgData.data;
 
-  // Grosor relativo del bisel refractivo en los bordes (0.20 = 20% del borde curvo)
-  const bezel = 0.22;
+  // Bisel refractivo ligeramente más ancho y envolvente como en iOS 26
+  const bezel = 0.26;
 
   for (let y = 0; y < size; y++) {
-    const ny = (y / (size - 1)) * 2 - 1; // -1 (arriba) a +1 (abajo)
+    const ny = (y / (size - 1)) * 2 - 1;
     for (let x = 0; x < size; x++) {
-      const nx = (x / (size - 1)) * 2 - 1; // -1 (izquierda) a +1 (derecha)
+      const nx = (x / (size - 1)) * 2 - 1;
 
-      // Distancia normalizada al borde más cercano (forma superelipse / cápsula suave)
       const distX = 1 - Math.abs(nx);
       const distY = 1 - Math.abs(ny);
       const edgeDist = Math.min(distX, distY);
@@ -37,22 +35,16 @@
       let dy = 0;
 
       if (edgeDist < bezel) {
-        // Perfil cúbico ultra suave que dobla la luz cerca del borde (como lente convexa iOS)
-        const t = 1 - edgeDist / bezel; // 0 en zona interior plana, 1 en el borde exterior
-        const bend = Math.sin(t * Math.PI * 0.5) * t;
-
-        // Dirección radial suave combinando normal de borde y vector al centro
+        const t = 1 - edgeDist / bezel;
+        // Curva suave de lente líquida en el perímetro
+        const bend = Math.pow(t, 1.55) * Math.sin(t * Math.PI * 0.5);
         const len = Math.hypot(nx, ny) || 1;
-        const rx = nx / len;
-        const ry = ny / len;
-
-        dx = rx * bend;
-        dy = ry * bend;
+        dx = (nx / len) * bend;
+        dy = (ny / len) * bend;
       }
 
-      // 128 = cero desplazamiento (centro cristalino); 0..255 = desplazamiento en X (R) e Y (G)
-      const r = Math.max(0, Math.min(255, Math.round(128 + dx * 124)));
-      const g = Math.max(0, Math.min(255, Math.round(128 + dy * 124)));
+      const r = Math.max(0, Math.min(255, Math.round(128 + dx * 126)));
+      const g = Math.max(0, Math.min(255, Math.round(128 + dy * 126)));
 
       const idx = (y * size + x) * 4;
       data[idx] = r;
