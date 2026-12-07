@@ -64,7 +64,7 @@
       </div>
       <div class="editorial-sub">
         <span class="bubble-tag bubble-tag--yellow">Alto · Mi♭</span>
-        <span class="editorial-hint">Arrastrá para rotar · Zoom para acercar · Tocá las llaves</span>
+        <span class="editorial-hint">Arrastrá para rotar · Zoom para acercar · Tocá las teclas reales</span>
       </div>
     </header>
 
@@ -110,7 +110,7 @@
         type="button"
         class="bubble-btn"
         aria-expanded="false"
-        title="Mover llaves, zapatillas y probar notas"
+        title="Tocar el saxofón con sus 21 teclas reales y ver articular las varillas"
       >
         <span class="bubble-btn__icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
@@ -120,7 +120,7 @@
             <path d="M10.6 7H20M4 12h9.4M11.6 17H20" />
           </svg>
         </span>
-        <span class="bubble-btn__label">Llaves y huecos</span>
+        <span class="bubble-btn__label">Tocar teclas</span>
       </button>
 
       <button
@@ -200,6 +200,9 @@
       </div>
     </aside>
 
+    <!-- Etiqueta flotante al posar el cursor sobre cualquiera de las 21 teclas del saxofón -->
+    <div id="touch-tooltip" class="touch-tooltip liquid-glass" hidden aria-hidden="true"></div>
+
     <!-- Panel informativo flotante iOS Liquid Glass (cerrado por defecto) -->
     <section
       id="info-drawer"
@@ -227,6 +230,7 @@
   <script src="libs/three.min.js"></script>
   <script src="assets/env/studioEnvData.js"></script>
   <script src="js/liquidGlass.js"></script>
+  <script src="js/saxTextures2k.js"></script>
   <script src="data/anatomia.js"></script>
   <script src="js/saxAudio.js"></script>
   <script src="js/sax3d.js"></script>

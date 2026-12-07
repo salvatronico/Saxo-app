@@ -1,7 +1,8 @@
 /* ==========================================================================
    CONTROLADOR INTERACTIVO FULLSCREEN (app.js)
-   Conecta el saxofón realista, el fondo desenfocado del estudio años 80,
-   las llaves móviles, las cápsulas satélite periféricas y paneles Liquid Glass.
+   Conecta el saxofón alto fotorrealista 2K, el sistema real de ejecución con
+   las 21 teclas y 10 varillas articuladas, el flujo de viento celeste, el
+   motor de sonido en Mi♭, la partitura interactiva y paneles iOS Liquid Glass.
    ========================================================================== */
 
 const viewport = document.getElementById("viewport");
@@ -17,6 +18,7 @@ const btnSoundLabel = document.getElementById("btn-sound-label");
 const btnZoomIn = document.getElementById("btn-zoom-in");
 const btnZoomOut = document.getElementById("btn-zoom-out");
 const btnResetView = document.getElementById("btn-reset-view");
+const touchTooltip = document.getElementById("touch-tooltip");
 
 const infoDrawer = document.getElementById("info-drawer");
 const drawerKicker = document.getElementById("drawer-kicker");
@@ -36,70 +38,179 @@ const satHole = document.getElementById("sat-hole");
 const satRegister = document.getElementById("sat-register");
 const satWavePath = document.getElementById("sat-wave-path");
 
-// Aplicamos la fotografía del estudio de los 80 como fondo desenfocado si está cargada
+// Fotografía del estudio de música de los años 80 como fondo con desenfoque suave
 if (studioBackdrop && window.STUDIO_ENV_DATA_URI) {
   studioBackdrop.style.backgroundImage = `url("${window.STUDIO_ENV_DATA_URI}")`;
 }
+
+// Índices rápidos de las 21 teclas reales y sus atajos de teclado físico
+const MAPA_TECLAS_ID = {};
+const MAPA_ATAJOS_CODIGO = {};
+TECLAS_EJECUCION.forEach((t) => {
+  MAPA_TECLAS_ID[t.id] = t;
+  if (t.atajo) {
+    MAPA_ATAJOS_CODIGO[t.atajo] = t;
+  }
+});
+
+// Nombres legibles de cada una de las 22 chimeneas/salidas acústicas
+const NOMBRES_ESCAPE_CAZOLETA = {
+  cup_palm_F: "Palma Fa",
+  cup_side_E: "Lateral Mi",
+  cup_palm_Eb: "Palma Mi♭",
+  cup_palm_D: "Palma Re",
+  cup_B: "1 · Si",
+  cup_side_C: "Lateral Do",
+  cup_C_aux: "Puente Do / Si♭",
+  cup_A: "2 · La",
+  cup_side_Bb: "Lateral Si♭",
+  cup_G: "3 · Sol",
+  cup_Gsharp: "Sol♯",
+  cup_F: "4 · Fa",
+  cup_Fsharp_aux: "Puente Fa♯",
+  cup_E: "5 · Mi",
+  cup_D: "6 · Re",
+  cup_low_Eb: "Mi♭ grave",
+  cup_low_C: "Do grave",
+  cup_low_Csharp: "Do♯ grave",
+  cup_low_B: "Si grave",
+  cup_low_Bb: "Si♭ grave",
+  campana_boca: "Campana"
+};
 
 const estado = {
   panelAbierto: null,   // null | "parte" | "fisonomia" | "mecanica" | "partitura"
   parteActiva: null,
   flujoActivo: false,
-  notaActivaId: "sol",
   tonalidadId: "do_mayor",
-  ultimaLlaveTocada: null,
+  modoTeclado: "vivo",  // "vivo" (mantener teclas con ambas manos) | "fijar" (alternar dedos)
+  ultimaTeclaAccionada: null, // { id, presionada }
   waveFreq: 1.8
 };
 
+const teclasTecladoActivas = new Set();
 const saxAudio = new SaxAudio();
 
-function obtenerNotaActual() {
-  const escape = saxo3D.getActiveEscapeInfo();
-  const octavaAbierta = !saxo3D.getKeyStates().octava;
-  const mapa = NOTAS_POR_ESCAPE[escape.keyId] || NOTAS_POR_ESCAPE.fa;
-  const datos = octavaAbierta ? mapa.octava : mapa.fundamental;
-  return Object.assign({}, datos, {
-    octavaAbierta,
-    escapeKeyId: escape.keyId,
-    presetId: mapa.presetId
+/* --------------------------------------------------------------------------
+   0. LECTURA ACÚSTICA Y SONIDO EN TIEMPO REAL
+   -------------------------------------------------------------------------- */
+function obtenerEstadoAcusticoUI() {
+  const ac = saxo3D.getAcousticState();
+  const escapeNombre = NOMBRES_ESCAPE_CAZOLETA[ac.escapeCupId] || "Campana";
+  let octavaTexto = "Octava cerrada";
+  if (ac.openOctNeck) {
+    octavaTexto = "Octava tudel (+8ª)";
+  } else if (ac.openOctBody) {
+    octavaTexto = "Octava cuerpo (+8ª)";
+  }
+
+  // Buscamos si la nota resultante coincide con una de las 30 digitaciones cromáticas
+  const digExacta =
+    DIGITACIONES_REALES.find(
+      (d) =>
+        d.teclas.length === ac.teclasPresionadas.length &&
+        d.teclas.every((tid) => ac.teclasPresionadas.includes(tid))
+    ) || DIGITACIONES_REALES.find((d) => d.midi === ac.writtenMidi);
+
+  return Object.assign({}, ac, {
+    escapeNombre,
+    octavaTexto,
+    digitacionId: digExacta ? digExacta.id : null
   });
 }
 
 function reproducirNotaActual(duracion) {
   if (!saxAudio.isEnabled()) return;
-  const nota = obtenerNotaActual();
-  saxAudio.playNote(nota.freqHz, duracion || 1.05);
+  const ac = saxo3D.getAcousticState();
+  saxAudio.playNote(ac.freqHz, duracion || 0.95);
+}
+
+function ocultarTooltipTecla() {
+  if (touchTooltip) {
+    touchTooltip.hidden = true;
+  }
+}
+
+function actualizarTooltipTecla(touchId, clientX, clientY) {
+  if (!touchTooltip) return;
+  if (!touchId || !MAPA_TECLAS_ID[touchId]) {
+    touchTooltip.hidden = true;
+    return;
+  }
+
+  const tecla = MAPA_TECLAS_ID[touchId];
+  const presionadas = new Set(saxo3D.getPressedTouches());
+  const estaPisada = presionadas.has(touchId);
+  const arrastradaPorSib = !estaPisada && touchId === "lowB" && presionadas.has("lowBb");
+
+  let textoEstado = "";
+  if (estaPisada) {
+    textoEstado =
+      tecla.reposo === "abierta"
+        ? "Presionada · cierra su cazoleta"
+        : "Presionada · abre su chimenea";
+  } else if (arrastradaPorSib) {
+    textoEstado = "Acoplada · arrastrada por Si♭ grave";
+  } else {
+    textoEstado =
+      tecla.reposo === "abierta"
+        ? "En reposo · cazoleta abierta"
+        : "En reposo · cerrada por resorte";
+  }
+
+  touchTooltip.innerHTML = `
+    <div class="touch-tooltip__top">
+      <span class="touch-tooltip__name">${tecla.etiqueta}</span>
+      <span class="touch-tooltip__kbd">${tecla.atajoLabel}</span>
+    </div>
+    <span class="touch-tooltip__finger">${tecla.dedo}</span>
+    <span class="touch-tooltip__state">${textoEstado}</span>
+  `;
+  touchTooltip.hidden = false;
+
+  const pad = 14;
+  const w = 236;
+  const h = 76;
+  const x = Math.min(window.innerWidth - w - pad, Math.max(pad, clientX + 16));
+  const y = Math.min(window.innerHeight - h - pad, Math.max(pad, clientY - 18));
+  touchTooltip.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+}
+
+function notificarCambioMecanico(duracionAudio) {
+  if (!estado.flujoActivo) {
+    estado.flujoActivo = true;
+    saxo3D.setAirflow(true);
+    actualizarVisibilidadFlujo();
+  }
+
+  reproducirNotaActual(duracionAudio || 0.95);
+  actualizarSatelitesFlujo();
+
+  if (estado.panelAbierto === "mecanica") {
+    renderizarPanelMecanica();
+  } else if (estado.panelAbierto === "partitura") {
+    renderizarPanelPartitura();
+  }
 }
 
 const saxo3D = new Saxo3D(canvasHost, {
   onPartClick: (partId) => {
+    ocultarTooltipTecla();
     abrirParte(partId);
   },
-  onKeyClick: (keyId) => {
-    const quedoCerrada = saxo3D.toggleKey(keyId);
-    const notaActual = obtenerNotaActual();
-    estado.notaActivaId = notaActual.presetId;
-    estado.ultimaLlaveTocada = { id: keyId, cerrada: quedoCerrada };
-
-    if (!estado.flujoActivo) {
-      estado.flujoActivo = true;
-      saxo3D.setAirflow(true);
-      actualizarVisibilidadFlujo();
-    }
-
-    reproducirNotaActual(1.0);
-    actualizarSatelitesFlujo();
-    if (estado.panelAbierto === "mecanica") {
-      renderizarPanelMecanica();
-    } else if (estado.panelAbierto === "partitura") {
-      renderizarPanelPartitura();
-    }
+  onTouchClick: (touchId) => {
+    const quedoPresionada = saxo3D.toggleTouch(touchId);
+    estado.ultimaTeclaAccionada = { id: touchId, presionada: quedoPresionada };
+    notificarCambioMecanico(0.95);
+  },
+  onTouchHover: (touchId, clientX, clientY) => {
+    actualizarTooltipTecla(touchId, clientX, clientY);
   },
   onEmptyClick: () => {
+    ocultarTooltipTecla();
     if (estado.panelAbierto) cerrarPanel();
   },
   onCameraOrbit: (yaw, pitch) => {
-    // Paralaje suave del estudio desenfocado al rotar el saxofón
     if (studioBackdrop) {
       const px = Math.sin(yaw) * 28;
       const py = pitch * 18;
@@ -108,8 +219,10 @@ const saxo3D = new Saxo3D(canvasHost, {
   }
 });
 
+canvasHost.addEventListener("pointerdown", ocultarTooltipTecla);
+
 /* --------------------------------------------------------------------------
-   1. BOTONES PEQUEÑOS DE LA BARRA LATERAL IZQUIERDA
+   1. BOTONES DE LA BARRA LATERAL IZQUIERDA
    -------------------------------------------------------------------------- */
 function crearBotonesLaterales() {
   railParts.innerHTML = "";
@@ -138,34 +251,46 @@ function crearBotonesLaterales() {
 }
 
 /* --------------------------------------------------------------------------
-   1B. RESALTAR AUTOMÁTICAMENTE MENCIONES DE LLAVES Y PIEZAS EN LOS PANELES
+   1B. RESALTAR AUTOMÁTICAMENTE MENCIONES DE TECLAS, VARILLAS Y PIEZAS
    -------------------------------------------------------------------------- */
 const REFERENCIAS_PIEZAS = [
-  { patron: "protectores metálicos plateados", target: "protectores" },
-  { patron: "protectores calados plateados", target: "protectores" },
-  { patron: "protectores plateados", target: "protectores" },
-  { patron: "arco plateado articulado", target: "octava" },
-  { patron: "chimenea de octava", target: "octava" },
+  { patron: "chimenea de octava del cuerpo", target: "octava_cuerpo" },
+  { patron: "octava del cuerpo", target: "octava_cuerpo" },
+  { patron: "chimenea de octava superior", target: "octava" },
+  { patron: "chimenea superior del tudel", target: "octava" },
+  { patron: "chimeneas de octava", target: "octava" },
+  { patron: "zapatilla de octava superior", target: "octava" },
+  { patron: "tecla de octava", target: "octava" },
   { patron: "llave de octava", target: "octava" },
+  { patron: "costillas longitudinales", target: "costillas" },
+  { patron: "varillas plateadas", target: "varillas" },
+  { patron: "ejes concéntricos", target: "varillas" },
+  { patron: "varillas", target: "varillas" },
+  { patron: "protectores plateados estampados y calados", target: "protectores" },
+  { patron: "protectores plateados biselados", target: "protectores" },
+  { patron: "protectores plateados", target: "protectores" },
   { patron: "zapatillas de cuero", target: "zapatillas" },
-  { patron: "zapatilla de cuero", target: "zapatillas" },
-  { patron: "zapatillas grandes", target: "campana_grave" },
-  { patron: "cazoletas inferiores", target: "campana_grave" },
+  { patron: "cazoletas mayores", target: "campana_grave" },
   { patron: "chimeneas de gran diámetro", target: "campana_grave" },
   { patron: "llaves de palma", target: "palma" },
+  { patron: "llaves laterales", target: "laterales" },
+  { patron: "doble espátula de meñique derecho", target: "menique" },
+  { patron: "mesa de meñique izquierdo", target: "menique" },
+  { patron: "mesa del meñique izquierdo", target: "menique" },
   { patron: "mesa de meñique", target: "menique" },
-  { patron: "laterales", target: "laterales" },
-  { patron: "abrazadera metálica", target: "abrazadera" },
+  { patron: "abrazadera metálica dorada", target: "abrazadera" },
   { patron: "abrazadera dorada", target: "abrazadera" },
   { patron: "abrazadera", target: "abrazadera" },
   { patron: "boquilla de ebonita", target: "boquilla" },
   { patron: "boquilla", target: "boquilla" },
   { patron: "caña simple", target: "cana" },
   { patron: "lengüeta de madera", target: "cana" },
+  { patron: "lengüeta vibrante", target: "cana" },
   { patron: "corcho natural", target: "corcho" },
-  { patron: "corcho superior", target: "corcho" },
+  { patron: "codo desmontable", target: "codo" },
   { patron: "codo en U", target: "codo" },
-  { patron: "boca acampanada", target: "campana" },
+  { patron: "campana grabada", target: "campana" },
+  { patron: "campana acampanada", target: "campana" },
   { patron: "boca de la campana", target: "campana" }
 ];
 
@@ -179,8 +304,14 @@ const REGEX_REFERENCIAS = new RegExp(
 );
 
 function enriquecerConReferencias(texto) {
-  // Primero convertimos las listas de teclas (Si, La, Sol) y (Fa, Mi, Re) en botones exactos
   let html = texto
+    .replace(
+      /\(Si, Bis, La, Sol\)/g,
+      '(<button type="button" class="part-ref" data-highlight-target="si">Si</button>, ' +
+        '<button type="button" class="part-ref" data-highlight-target="bis">Bis</button>, ' +
+        '<button type="button" class="part-ref" data-highlight-target="la">La</button>, ' +
+        '<button type="button" class="part-ref" data-highlight-target="sol">Sol</button>)'
+    )
     .replace(
       /\(Si, La, Sol\)/g,
       '(<button type="button" class="part-ref" data-highlight-target="si">Si</button>, ' +
@@ -194,7 +325,6 @@ function enriquecerConReferencias(texto) {
         '<button type="button" class="part-ref" data-highlight-target="re">Re</button>)'
     );
 
-  // Luego resaltamos frases de piezas solo fuera de etiquetas HTML ya creadas
   return html
     .split(/(<[^>]+>)/g)
     .map((segmento) => {
@@ -203,7 +333,7 @@ function enriquecerConReferencias(texto) {
         const lower = match.toLowerCase();
         const found = REFERENCIAS_PIEZAS.find((r) => r.patron.toLowerCase() === lower);
         if (!found) return match;
-        return `<button type="button" class="part-ref" data-highlight-target="${found.target}" title="Ver y resaltar en el saxofón">${match}</button>`;
+        return `<button type="button" class="part-ref" data-highlight-target="${found.target}" title="Enfocar e iluminar en el saxofón">${match}</button>`;
       });
     })
     .join("");
@@ -223,7 +353,7 @@ function conectarReferenciasClicables() {
 }
 
 /* --------------------------------------------------------------------------
-   2. PANELES FLOTANTES iOS LIQUID GLASS
+   2. PANELES FLOTANTES iOS 26 LIQUID GLASS
    -------------------------------------------------------------------------- */
 function abrirParte(idParte) {
   const parte = PARTES_SAXO.find((item) => item.id === idParte);
@@ -261,6 +391,7 @@ function abrirParte(idParte) {
       <ul class="drawer-list">${listaPiezas}</ul>
     </div>
   `;
+  drawerBody.scrollTop = 0;
 
   conectarReferenciasClicables();
   mostrarDrawer();
@@ -301,11 +432,28 @@ function abrirFisonomia() {
     </p>
     ${tarjetasHtml}
   `;
+  drawerBody.scrollTop = 0;
 
   conectarReferenciasClicables();
   mostrarDrawer();
   sincronizarBotones();
 }
+
+/* --------------------------------------------------------------------------
+   2A. PANEL «TOCAR CON LAS TECLAS» (21 TECLAS REALES + VARILLAS Y ACOPLAMIENTOS)
+   -------------------------------------------------------------------------- */
+const GRUPOS_MANO_IZQ = [
+  { id: "pulgar_izq", titulo: "Pulgar" },
+  { id: "frontal_izq", titulo: "Nácares frontales" },
+  { id: "palma_izq", titulo: "Llaves de palma (agudos)" },
+  { id: "menique_izq", titulo: "Mesa de meñique" }
+];
+
+const GRUPOS_MANO_DER = [
+  { id: "frontal_der", titulo: "Nácares frontales" },
+  { id: "lateral_der", titulo: "Llaves laterales" },
+  { id: "menique_der", titulo: "Rodillos de meñique" }
+];
 
 function abrirPanelMecanica() {
   if (estado.panelAbierto === "mecanica") {
@@ -315,7 +463,7 @@ function abrirPanelMecanica() {
 
   estado.panelAbierto = "mecanica";
   estado.parteActiva = null;
-  saxo3D.focusPart(null, { targetX: 0.25, targetY: 0.25, yaw: 0.36, pitch: 0.04, dist: 11.4 });
+  saxo3D.focusPart(null, { targetX: 0.22, targetY: 0.28, yaw: 0.14, pitch: 0.03, dist: 11.8 });
 
   if (!estado.flujoActivo) {
     estado.flujoActivo = true;
@@ -323,78 +471,120 @@ function abrirPanelMecanica() {
     actualizarVisibilidadFlujo();
   }
 
-  drawerKicker.textContent = "Mecánica en vivo · Llaves y huecos";
+  drawerKicker.textContent = "Ejecución real · 21 teclas y varillas";
   drawerKicker.className = "bubble-tag bubble-tag--yellow";
 
-  renderizarPanelMecanica();
+  renderizarPanelMecanica(true);
   mostrarDrawer();
   actualizarSatelitesFlujo();
   sincronizarBotones();
 }
 
-function renderizarPanelMecanica() {
-  const estadosLlaves = saxo3D.getKeyStates();
-  const escape = saxo3D.getActiveEscapeInfo();
-  const octavaAbierta = !estadosLlaves["octava"];
+function construirColumnaManoHtml(tituloMano, gruposDef, pressedSet) {
+  let activasMano = 0;
+  const bloquesHtml = gruposDef
+    .map((g) => {
+      const teclasGrupo = TECLAS_EJECUCION.filter((t) => t.grupo === g.id);
+      const botones = teclasGrupo
+        .map((t) => {
+          const isPressed = pressedSet.has(t.id);
+          if (isPressed) activasMano++;
 
-  const botonesNotas = NOTAS_LAB.map(
-    (nota) => `
-      <button
-        type="button"
-        class="note-pill ${estado.notaActivaId === nota.id ? "is-active" : ""}"
-        data-note-id="${nota.id}"
-      >
-        ${nota.etiqueta}
-      </button>
-    `
-  ).join("");
+          // Acoplamiento físico real: Si♭ grave arrastra la espátula de Si grave; Bis cierra puente de 1·Si
+          const isCoupled =
+            !isPressed &&
+            ((t.id === "lowB" && pressedSet.has("lowBb")) ||
+              (t.id === "k1" && pressedSet.has("bis")));
 
-  const filasLlaves = LLAVES_SAXO.filter((l) => l.id !== "octava")
-    .map((llave) => {
-      const cerrada = estadosLlaves[llave.id];
-      const esPrimerEscape = !cerrada && escape.keyId === llave.id;
-      const chipClase = cerrada
-        ? "key-state-chip--closed"
-        : esPrimerEscape
-          ? "key-state-chip--escape"
-          : "key-state-chip--open";
-      const chipTexto = cerrada
-        ? "Cerrada"
-        : esPrimerEscape
-          ? "Sale aire"
-          : "Abierta";
+          const dotClass =
+            t.reposo === "cerrada"
+              ? "finger-btn__dot finger-btn__dot--spring"
+              : "finger-btn__dot";
+
+          return `
+            <button
+              type="button"
+              class="finger-btn ${isPressed ? "is-pressed" : ""} ${isCoupled ? "is-coupled" : ""}"
+              data-touch-btn="${t.id}"
+              title="${t.dedo} · Atajo [${t.atajoLabel}]"
+            >
+              <span class="finger-btn__left">
+                <span class="${dotClass}"></span>
+                <span class="finger-btn__label">${t.corto}</span>
+              </span>
+              <span class="finger-btn__kbd">${t.atajoLabel}</span>
+            </button>
+          `;
+        })
+        .join("");
 
       return `
-        <button type="button" class="key-row" data-toggle-key="${llave.id}">
-          <span>
-            <span class="key-row__name">${llave.nombre}</span>
-            <span class="key-row__zone">${llave.zona}</span>
-          </span>
-          <span class="key-state-chip ${chipClase}">${chipTexto}</span>
-        </button>
+        <div class="hand-group">
+          <span class="hand-group__title">${g.titulo}</span>
+          ${botones}
+        </div>
       `;
     })
     .join("");
 
-  drawerBody.innerHTML = `
-    <h2 class="drawer-title">Cómo actúan las llaves</h2>
-    <p class="drawer-subtitle">
-      Elegí una nota o tocá cualquier llave (aquí o directo sobre el instrumento) para ver levantarse las zapatillas y observar por qué hueco escapa el viento.
-    </p>
-    <div class="drawer-rule"></div>
+  return `
+    <div class="hand-col">
+      <div class="hand-col__header">
+        <span>${tituloMano}</span>
+        <span class="hand-col__count">${activasMano}</span>
+      </div>
+      ${bloquesHtml}
+    </div>
+  `;
+}
 
-    <div class="drawer-block">
-      <h3>Probar notas (sonido real en Mi♭)</h3>
-      <div class="notes-grid">${botonesNotas}</div>
+function renderizarPanelMecanica(resetScroll) {
+  const prevScroll = resetScroll ? 0 : drawerBody.scrollTop;
+  const ac = obtenerEstadoAcusticoUI();
+  const pressedSet = new Set(ac.teclasPresionadas);
+
+  let tituloMecanico = "Articulación activa de varillas y zapatillas";
+  let detalleMecanico = ac.explicacionViva;
+
+  if (estado.ultimaTeclaAccionada && MAPA_TECLAS_ID[estado.ultimaTeclaAccionada.id]) {
+    const tInfo = MAPA_TECLAS_ID[estado.ultimaTeclaAccionada.id];
+    const verbo = estado.ultimaTeclaAccionada.presionada ? "Presionada" : "Liberada";
+    tituloMecanico = `${tInfo.etiqueta} (${verbo} · ${tInfo.dedo})`;
+    detalleMecanico = tInfo.accionMecanica;
+  }
+
+  const colIzqHtml = construirColumnaManoHtml("Mano izquierda", GRUPOS_MANO_IZQ, pressedSet);
+  const colDerHtml = construirColumnaManoHtml("Mano derecha", GRUPOS_MANO_DER, pressedSet);
+
+  const botonesCromaticos = DIGITACIONES_REALES.map(
+    (dig) => `
       <button
         type="button"
-        id="btn-octave-switch"
-        class="octave-toggle ${octavaAbierta ? "is-open" : ""}"
+        class="note-pill ${ac.digitacionId === dig.id ? "is-active" : ""}"
+        data-fingering-id="${dig.id}"
+        title="Colocar dedos reales para ${dig.etiqueta}"
       >
-        <span>Llave de octava (+8ª en el tudel)</span>
-        <span>${octavaAbierta ? "Abierta · +8ª" : "Cerrada"}</span>
+        ${dig.etiqueta}
       </button>
-      <div class="audio-actions" style="margin-top: 8px;">
+    `
+  ).join("");
+
+  drawerBody.innerHTML = `
+    <h2 class="drawer-title">Tocar con las teclas</h2>
+    <p class="drawer-subtitle">
+      Accioná las 21 teclas reales sobre el saxofón, en este tablero de dos manos o con el teclado de tu computadora para ver girar cada varilla y abrir o sellar las zapatillas.
+    </p>
+
+    <div class="live-note-banner">
+      <div class="live-note-banner__top">
+        <span class="live-note-banner__pitch">${ac.escrita} <small style="font-size:0.82rem;font-weight:700;">(${ac.cifrado})</small></span>
+        <span class="live-note-banner__concert">Suena ${ac.concierto} · ${ac.freqHz.toFixed(1)} Hz</span>
+      </div>
+      <div class="live-note-chips">
+        <span class="live-chip ${ac.octavaAbierta ? "live-chip--pink" : ""}">${ac.octavaTexto}</span>
+        <span class="live-chip live-chip--ice">Escape: ${ac.escapeNombre} · ${ac.columnaPct}%</span>
+      </div>
+      <div class="audio-actions">
         <button type="button" id="btn-play-now" class="audio-btn audio-btn--primary">Escuchar nota</button>
         <button type="button" id="btn-sustain-now" class="audio-btn audio-btn--sustain ${saxAudio.isSustaining() ? "is-active" : ""}">
           ${saxAudio.isSustaining() ? "Detener soplo" : "Sostener soplo"}
@@ -402,47 +592,96 @@ function renderizarPanelMecanica() {
       </div>
     </div>
 
-    <div class="drawer-block drawer-block--yellow">
-      <h3>Control individual de chimeneas</h3>
-      <div class="keys-stack">${filasLlaves}</div>
+    <div class="mode-bar">
+      <div class="mode-switch" role="group" aria-label="Comportamiento del teclado físico">
+        <button
+          type="button"
+          class="mode-chip ${estado.modoTeclado === "vivo" ? "is-active" : ""}"
+          data-kbd-mode="vivo"
+          title="Mantené pulsadas varias teclas del teclado como con ambas manos"
+        >
+          Teclado: en vivo
+        </button>
+        <button
+          type="button"
+          class="mode-chip ${estado.modoTeclado === "fijar" ? "is-active" : ""}"
+          data-kbd-mode="fijar"
+          title="Cada pulsación fija o suelta ese dedo"
+        >
+          Teclado: fijar
+        </button>
+      </div>
+      <button type="button" id="btn-release-all" class="release-btn" title="Levantar todos los dedos (Do♯5 abierto)">
+        Soltar teclas
+      </button>
+    </div>
+
+    <div class="hands-board">
+      ${colIzqHtml}
+      ${colDerHtml}
+    </div>
+
+    <div class="mech-readout">
+      <strong id="mech-readout-title">${tituloMecanico}</strong>
+      <p id="mech-readout-desc">${detalleMecanico}</p>
+    </div>
+
+    <div class="drawer-block">
+      <h3>Digitaciones reales completas (Si♭3 a Fa6)</h3>
+      <div class="chromatic-grid">${botonesCromaticos}</div>
     </div>
   `;
 
-  drawerBody.querySelectorAll("[data-note-id]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const nota = NOTAS_LAB.find((n) => n.id === btn.dataset.noteId);
-      if (!nota) return;
-      estado.notaActivaId = nota.id;
-      estado.ultimaLlaveTocada = null;
-      saxo3D.setAllKeys(nota.cerradas);
-      reproducirNotaActual(1.1);
-      renderizarPanelMecanica();
-      actualizarSatelitesFlujo();
-    });
-  });
-
-  const btnOct = document.getElementById("btn-octave-switch");
-  if (btnOct) {
-    btnOct.addEventListener("click", () => {
-      const quedoCerrada = saxo3D.toggleKey("octava");
-      estado.ultimaLlaveTocada = { id: "octava", cerrada: quedoCerrada };
-      reproducirNotaActual(1.0);
-      renderizarPanelMecanica();
-      actualizarSatelitesFlujo();
-    });
-  }
+  drawerBody.scrollTop = prevScroll;
 
   conectarControlesAudioPanel(renderizarPanelMecanica);
 
-  drawerBody.querySelectorAll("[data-toggle-key]").forEach((btn) => {
+  const btnRelease = document.getElementById("btn-release-all");
+  if (btnRelease) {
+    btnRelease.addEventListener("click", () => {
+      teclasTecladoActivas.clear();
+      estado.ultimaTeclaAccionada = null;
+      saxo3D.setPressedTouches([]);
+      notificarCambioMecanico(0.9);
+    });
+  }
+
+  drawerBody.querySelectorAll("[data-kbd-mode]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const id = btn.dataset.toggleKey;
-      const quedoCerrada = saxo3D.toggleKey(id);
-      estado.notaActivaId = obtenerNotaActual().presetId;
-      estado.ultimaLlaveTocada = { id, cerrada: quedoCerrada };
-      reproducirNotaActual(1.0);
+      estado.modoTeclado = btn.dataset.kbdMode;
+      teclasTecladoActivas.clear();
       renderizarPanelMecanica();
-      actualizarSatelitesFlujo();
+    });
+  });
+
+  const readoutTitle = document.getElementById("mech-readout-title");
+  const readoutDesc = document.getElementById("mech-readout-desc");
+
+  drawerBody.querySelectorAll("[data-touch-btn]").forEach((btn) => {
+    const tid = btn.dataset.touchBtn;
+    btn.addEventListener("mouseenter", () => {
+      const tInfo = MAPA_TECLAS_ID[tid];
+      if (tInfo && readoutTitle && readoutDesc) {
+        readoutTitle.textContent = `${tInfo.etiqueta} · ${tInfo.dedo} [${tInfo.atajoLabel}]`;
+        readoutDesc.textContent = tInfo.accionMecanica;
+      }
+    });
+
+    btn.addEventListener("click", () => {
+      const quedoPresionada = saxo3D.toggleTouch(tid);
+      estado.ultimaTeclaAccionada = { id: tid, presionada: quedoPresionada };
+      notificarCambioMecanico(0.95);
+    });
+  });
+
+  drawerBody.querySelectorAll("[data-fingering-id]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const dig = DIGITACIONES_REALES.find((d) => d.id === btn.dataset.fingeringId);
+      if (!dig) return;
+      teclasTecladoActivas.clear();
+      estado.ultimaTeclaAccionada = null;
+      saxo3D.setPressedTouches(dig.teclas);
+      notificarCambioMecanico(1.05);
     });
   });
 }
@@ -478,7 +717,7 @@ function conectarControlesAudioPanel(reRenderFn) {
           actualizarVisibilidadFlujo();
           actualizarSatelitesFlujo();
         }
-        saxAudio.startSustained(obtenerNotaActual().freqHz);
+        saxAudio.startSustained(saxo3D.getAcousticState().freqHz);
       }
       if (reRenderFn) reRenderFn();
     });
@@ -489,17 +728,16 @@ function conectarControlesAudioPanel(reRenderFn) {
    2B. APARTADO GRÁFICO DE PARTITURA, PENTAGRAMA Y TONALIDAD EN Mi♭
    -------------------------------------------------------------------------- */
 function renderizarPentagramaSvg(nota, tonalidad) {
-  // Línea inferior Mi4 (step 0) en y = 88; cada paso diatónico sube 5.5px
-  const stepToY = (step) => 88 - step * 5.5;
+  // Línea inferior Mi4 (step 0) en y = 108; paso diatónico de 5.2px para alojar hasta Fa6 (step 15)
+  const stepToY = (step) => 108 - step * 5.2;
   const noteY = stepToY(nota.staffStep);
-  const noteX = 228;
+  const noteX = 232;
 
-  // 5 líneas principales del pentagrama (steps 0, 2, 4, 6, 8)
   const lineasBase = [0, 2, 4, 6, 8]
     .map((s) => `<line class="staff-line" x1="14" y1="${stepToY(s)}" x2="326" y2="${stepToY(s)}" />`)
     .join("");
 
-  // Líneas adicionales automáticas arriba o abajo del pentagrama
+  // Líneas adicionales debajo de Mi4 (-2) o por encima de Fa5 (10, 12, 14)
   const adicionales = [];
   if (nota.staffStep <= -2) {
     for (let s = -2; s >= nota.staffStep; s -= 2) {
@@ -515,29 +753,27 @@ function renderizarPentagramaSvg(nota, tonalidad) {
     }
   }
 
-  // Armadura de clave de la tonalidad elegida
   const armaduraSvg = (tonalidad.armadura || [])
     .map((alt, idx) => {
-      const ax = 78 + idx * 14;
+      const ax = 80 + idx * 14;
       const ay = stepToY(alt.step) + 6;
       return `<text class="staff-accidental" x="${ax}" y="${ay}">${alt.tipo}</text>`;
     })
     .join("");
 
-  // Plica hacia arriba debajo de Si4 (step < 4) o hacia abajo desde Si4 (step >= 4)
   const plicaAbajo = nota.staffStep >= 4;
   const stemX = plicaAbajo ? noteX - 7.5 : noteX + 7.5;
-  const stemY2 = plicaAbajo ? noteY + 34 : noteY - 34;
+  const stemY2 = plicaAbajo ? noteY + 33 : noteY - 33;
 
   const alteracionNota = nota.alteracion
     ? `<text class="staff-accidental" x="${noteX - 24}" y="${noteY + 6}">${nota.alteracion}</text>`
     : "";
 
   return `
-    <svg class="staff-svg" viewBox="0 0 340 132" role="img" aria-label="Pentagrama en clave de Sol mostrando ${nota.escrita}">
+    <svg class="staff-svg" viewBox="0 0 340 148" role="img" aria-label="Pentagrama en clave de Sol mostrando ${nota.escrita}">
       ${lineasBase}
-      <!-- Clave de Sol vectorial (anclada sobre la 2ª línea Sol4, independiente de fuentes del sistema) -->
-      <g fill="none" stroke="#0a0a0c" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Clave de Sol vectorial anclada sobre la 2ª línea Sol4 -->
+      <g transform="translate(0, 20)" fill="none" stroke="#0a0a0c" stroke-linecap="round" stroke-linejoin="round">
         <path
           stroke-width="2.4"
           d="M 44 102 C 36 105, 31 99, 34 94 C 37 90, 42 93, 40 97
@@ -568,27 +804,30 @@ function abrirPanelPartitura() {
   drawerKicker.textContent = "Partitura y tonalidad · Mi♭";
   drawerKicker.className = "bubble-tag bubble-tag--yellow";
 
-  renderizarPanelPartitura();
+  renderizarPanelPartitura(true);
   mostrarDrawer();
   sincronizarBotones();
 }
 
-function renderizarPanelPartitura() {
-  const nota = obtenerNotaActual();
+function renderizarPanelPartitura(resetScroll) {
+  const prevScroll = resetScroll ? 0 : drawerBody.scrollTop;
+  const nota = obtenerEstadoAcusticoUI();
   const tonalidad =
     TONALIDADES_SAXO.find((t) => t.id === estado.tonalidadId) || TONALIDADES_SAXO[0];
 
-  const botonesNotas = NOTAS_LAB.map(
-    (n) => `
+  const botonesNotas = DIGITACIONES_REALES.map(
+    (d) => `
       <button
         type="button"
-        class="note-pill ${nota.presetId === n.id ? "is-active" : ""}"
-        data-score-note="${n.id}"
+        class="note-pill ${nota.digitacionId === d.id ? "is-active" : ""}"
+        data-score-note="${d.id}"
       >
-        ${n.etiqueta}
+        ${d.etiqueta}
       </button>
     `
   ).join("");
+
+  const octPressed = saxo3D.getPressedTouches().includes("oct");
 
   const botonesTonalidad = TONALIDADES_SAXO.map(
     (t) => `
@@ -606,7 +845,7 @@ function renderizarPanelPartitura() {
   drawerBody.innerHTML = `
     <h2 class="drawer-title">Partitura y tonalidad</h2>
     <p class="drawer-subtitle">
-      Mirá en tiempo real dónde se escribe cada llave en el pentagrama y qué nota real suena en concierto.
+      Mirá en tiempo real dónde se escribe cada digitación en el pentagrama y qué nota real suena en concierto.
     </p>
     <div class="drawer-rule"></div>
 
@@ -618,7 +857,7 @@ function renderizarPanelPartitura() {
       <div class="pitch-box">
         <span class="pitch-box__label">Escrita (Saxo alto)</span>
         <strong class="pitch-box__value">${nota.escrita}</strong>
-        <span class="pitch-box__meta">Cifrado ${nota.cifrado}${nota.octavaAbierta ? " · +8ª" : ""}</span>
+        <span class="pitch-box__meta">Cifrado ${nota.cifrado} · ${nota.octavaTexto}</span>
       </div>
       <div class="pitch-box">
         <span class="pitch-box__label">Sonido real (Concierto)</span>
@@ -635,15 +874,15 @@ function renderizarPanelPartitura() {
     </div>
 
     <div class="drawer-block">
-      <h3>Tocar escala en el saxofón</h3>
-      <div class="notes-grid">${botonesNotas}</div>
+      <h3>Registro cromático en el saxofón (Si♭3 a Fa6)</h3>
+      <div class="chromatic-grid">${botonesNotas}</div>
       <button
         type="button"
         id="btn-score-octave"
-        class="octave-toggle ${nota.octavaAbierta ? "is-open" : ""}"
+        class="octave-toggle ${octPressed ? "is-open" : ""}"
       >
-        <span>Llave de octava (+8ª)</span>
-        <span>${nota.octavaAbierta ? "Abierta · +8ª" : "Cerrada"}</span>
+        <span>Tecla de pulgar de octava</span>
+        <span>${nota.octavaTexto}</span>
       </button>
     </div>
 
@@ -654,16 +893,18 @@ function renderizarPanelPartitura() {
     </div>
   `;
 
+  drawerBody.scrollTop = prevScroll;
+
   conectarControlesAudioPanel(renderizarPanelPartitura);
 
   drawerBody.querySelectorAll("[data-score-note]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const n = NOTAS_LAB.find((item) => item.id === btn.dataset.scoreNote);
-      if (!n) return;
-      estado.notaActivaId = n.id;
-      estado.ultimaLlaveTocada = null;
-      saxo3D.setAllKeys(n.cerradas);
-      reproducirNotaActual(1.1);
+      const dig = DIGITACIONES_REALES.find((item) => item.id === btn.dataset.scoreNote);
+      if (!dig) return;
+      teclasTecladoActivas.clear();
+      estado.ultimaTeclaAccionada = null;
+      saxo3D.setPressedTouches(dig.teclas);
+      reproducirNotaActual(1.05);
       renderizarPanelPartitura();
       actualizarSatelitesFlujo();
     });
@@ -672,8 +913,8 @@ function renderizarPanelPartitura() {
   const btnScoreOct = document.getElementById("btn-score-octave");
   if (btnScoreOct) {
     btnScoreOct.addEventListener("click", () => {
-      const quedoCerrada = saxo3D.toggleKey("octava");
-      estado.ultimaLlaveTocada = { id: "octava", cerrada: quedoCerrada };
+      const quedoPresionada = saxo3D.toggleTouch("oct");
+      estado.ultimaTeclaAccionada = { id: "oct", presionada: quedoPresionada };
       reproducirNotaActual(1.0);
       renderizarPanelPartitura();
       actualizarSatelitesFlujo();
@@ -750,70 +991,25 @@ function actualizarVisibilidadFlujo() {
 function actualizarSatelitesFlujo() {
   if (!estado.flujoActivo) return;
 
-  const estadosLlaves = saxo3D.getKeyStates();
-  const escape = saxo3D.getActiveEscapeInfo();
-  const octavaAbierta = !estadosLlaves["octava"];
+  const ac = obtenerEstadoAcusticoUI();
 
-  let titulo = "";
-  let descripcion = "";
-  let pct = 100;
-  let freq = 0.85;
-  let textoHueco = "Escape: Campana";
+  // Escalamos la velocidad visual del osciloscopio según la frecuencia real (138 Hz .. 932 Hz)
+  estado.waveFreq = Math.max(0.78, Math.min(3.6, ac.freqHz / 165));
 
-  if (escape.isBell) {
-    pct = 100;
-    freq = 0.82;
-    textoHueco = "Escape: Campana";
-  } else {
-    const infoEscape = LLAVES_SAXO.find((l) => l.id === escape.keyId);
-    if (infoEscape) {
-      pct = infoEscape.columnaPct;
-      freq = infoEscape.frecuenciaHz;
-      textoHueco = `Escape: ${infoEscape.notaCorta}`;
-    }
-  }
+  satBadge.textContent = ac.openOctNeck
+    ? "Octava tudel"
+    : ac.openOctBody
+      ? "Octava cuerpo"
+      : "Flujo de aire";
 
-  if (octavaAbierta) {
-    freq *= 1.85;
-  }
-  estado.waveFreq = freq;
+  satTitle.textContent = `${ac.escrita} → ${ac.concierto}`;
+  satDesc.textContent = ac.explicacionViva;
 
-  const notaPreset = NOTAS_LAB.find((n) => n.id === estado.notaActivaId);
+  satPct.textContent = `${ac.columnaPct}% del tubo`;
+  satBar.style.width = `${ac.columnaPct}%`;
+  satHole.textContent = `Escape: ${ac.escapeNombre}`;
 
-  if (estado.ultimaLlaveTocada) {
-    const llaveObj = LLAVES_SAXO.find((l) => l.id === estado.ultimaLlaveTocada.id);
-    titulo = llaveObj
-      ? `${llaveObj.nombre} (${estado.ultimaLlaveTocada.cerrada ? "Cerrada" : "Abierta"})`
-      : "Combinación libre";
-    descripcion = llaveObj
-      ? estado.ultimaLlaveTocada.cerrada
-        ? llaveObj.explicacionCerrada
-        : llaveObj.explicacionAbierta
-      : "";
-  } else if (notaPreset) {
-    titulo = octavaAbierta
-      ? `${notaPreset.etiqueta} · Octava alta (+8ª)`
-      : notaPreset.nombreCompleto;
-    descripcion = octavaAbierta
-      ? `${notaPreset.resumen} La chimenea de octava del tudel está abierta y duplica la frecuencia de la onda.`
-      : notaPreset.resumen;
-  } else {
-    titulo = escape.isBell
-      ? "Tubo completo sellado"
-      : `Columna hasta ${textoHueco}`;
-    descripcion =
-      "La corriente de aire recorre el interior cónico hasta encontrar la primera zapatilla abierta, donde libera la onda sonora.";
-  }
-
-  satBadge.textContent = octavaAbierta ? "Octava +8ª" : "Flujo de aire";
-  satTitle.textContent = titulo;
-  satDesc.textContent = descripcion;
-
-  satPct.textContent = `${pct}% del tubo`;
-  satBar.style.width = `${pct}%`;
-  satHole.textContent = textoHueco;
-
-  satRegister.textContent = octavaAbierta ? "Octava alta (+8ª)" : "Fundamental";
+  satRegister.textContent = ac.octavaAbierta ? "Octava (+8ª)" : "Fundamental";
 }
 
 let wavePhase = 0;
@@ -831,7 +1027,7 @@ function animarOndaSatelite() {
 }
 
 /* --------------------------------------------------------------------------
-   4. EVENTOS DE INTERFAZ Y TECLADO
+   4. EVENTOS DE INTERFAZ Y EJECUCIÓN REAL CON TECLADO DE DOS MANOS
    -------------------------------------------------------------------------- */
 btnFisonomia.addEventListener("click", abrirFisonomia);
 btnMechanics.addEventListener("click", abrirPanelMecanica);
@@ -863,9 +1059,69 @@ btnZoomOut.addEventListener("click", () => saxo3D.zoomBy(2.0));
 btnResetView.addEventListener("click", () => saxo3D.resetView());
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && estado.panelAbierto) cerrarPanel();
-  if (e.key === "+" || e.key === "=") saxo3D.zoomBy(-1.6);
-  if (e.key === "-") saxo3D.zoomBy(1.6);
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : "";
+  if (tag === "input" || tag === "textarea" || tag === "select") return;
+
+  if (e.key === "Escape" && estado.panelAbierto) {
+    cerrarPanel();
+    return;
+  }
+  if (e.key === "+" || e.key === "=") {
+    saxo3D.zoomBy(-1.6);
+    return;
+  }
+  if (e.key === "-") {
+    saxo3D.zoomBy(1.6);
+    return;
+  }
+
+  const teclaSaxo = MAPA_ATAJOS_CODIGO[e.code];
+  if (!teclaSaxo) return;
+
+  e.preventDefault();
+  if (e.repeat) return;
+
+  if (estado.modoTeclado === "fijar") {
+    const quedoPresionada = saxo3D.toggleTouch(teclaSaxo.id);
+    estado.ultimaTeclaAccionada = { id: teclaSaxo.id, presionada: quedoPresionada };
+    notificarCambioMecanico(0.95);
+  } else {
+    teclasTecladoActivas.add(teclaSaxo.id);
+    estado.ultimaTeclaAccionada = { id: teclaSaxo.id, presionada: true };
+    saxo3D.setPressedTouches(teclasTecladoActivas);
+    notificarCambioMecanico(1.1);
+  }
+});
+
+document.addEventListener("keyup", (e) => {
+  if (estado.modoTeclado !== "vivo") return;
+  const teclaSaxo = MAPA_ATAJOS_CODIGO[e.code];
+  if (!teclaSaxo || !teclasTecladoActivas.has(teclaSaxo.id)) return;
+
+  teclasTecladoActivas.delete(teclaSaxo.id);
+  estado.ultimaTeclaAccionada = { id: teclaSaxo.id, presionada: false };
+  saxo3D.setPressedTouches(teclasTecladoActivas);
+
+  if (teclasTecladoActivas.size > 0) {
+    reproducirNotaActual(0.95);
+  } else if (!saxAudio.isSustaining()) {
+    reproducirNotaActual(0.65);
+  }
+
+  actualizarSatelitesFlujo();
+  if (estado.panelAbierto === "mecanica") {
+    renderizarPanelMecanica();
+  } else if (estado.panelAbierto === "partitura") {
+    renderizarPanelPartitura();
+  }
+});
+
+window.addEventListener("blur", () => {
+  if (teclasTecladoActivas.size > 0) {
+    teclasTecladoActivas.clear();
+  }
+  ocultarTooltipTecla();
 });
 
 crearBotonesLaterales();
@@ -873,4 +1129,4 @@ actualizarVisibilidadFlujo();
 actualizarBotonSonido();
 animarOndaSatelite();
 
-console.log("Saxofón Alto · Atlas Interactivo cargado correctamente.");
+console.log("Saxofón Alto · Motor PBR 2K y sistema real de 21 teclas cargado correctamente.");
