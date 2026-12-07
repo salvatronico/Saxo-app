@@ -71,6 +71,22 @@
     geom.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
     geom.setIndex(indices);
     geom.computeVertexNormals();
+
+    // Unificamos las normales a lo largo de la costura UV (j=0 y j=radialSegments)
+    // para que los tubos y la campana sean 100% lisos y sin línea de unión visible
+    const normAttr = geom.attributes.normal;
+    for (let i = 0; i <= tubularSegments; i++) {
+      const a = i * row;
+      const b = i * row + radialSegments;
+      const nx = normAttr.getX(a) + normAttr.getX(b);
+      const ny = normAttr.getY(a) + normAttr.getY(b);
+      const nz = normAttr.getZ(a) + normAttr.getZ(b);
+      const len = Math.hypot(nx, ny, nz) || 1;
+      normAttr.setXYZ(a, nx / len, ny / len, nz / len);
+      normAttr.setXYZ(b, nx / len, ny / len, nz / len);
+    }
+    normAttr.needsUpdate = true;
+
     return geom;
   }
 
@@ -223,7 +239,7 @@
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.04;
+      this.renderer.toneMappingExposure = 0.92;
       this.renderer.physicallyCorrectLights = true;
 
       this.maxAniso = this.renderer.capabilities.getMaxAnisotropy
@@ -241,49 +257,39 @@
     }
 
     _initLights() {
-      const hemi = new THREE.HemisphereLight(0xfff1dc, 0x24170e, 0.68);
+      // Iluminación envolvente cálida y equilibrada: brillo sedoso sin sombras duras ni destellos quemados
+      const hemi = new THREE.HemisphereLight(0xfff5e6, 0x5c4834, 1.05);
       this.scene.add(hemi);
 
-      // Luz principal de estudio (alta resolución de sombra 2048px para proyectar varillas y llaves)
-      const keyLight = new THREE.DirectionalLight(0xffe7c2, 1.85);
-      keyLight.position.set(-6.5, 7.4, 10.2);
+      // Luz principal difusa de estudio con sombra proyectada suave
+      const keyLight = new THREE.DirectionalLight(0xffeed6, 1.12);
+      keyLight.position.set(-5.8, 7.2, 10.6);
       keyLight.castShadow = true;
       keyLight.shadow.mapSize.set(2048, 2048);
       keyLight.shadow.camera.near = 2;
       keyLight.shadow.camera.far = 25;
       keyLight.shadow.camera.left = -4.2;
-      keyLight.shadow.camera.right = 4.6;
+      keyLight.shadow.camera.right = 4.8;
       keyLight.shadow.camera.top = 6.2;
       keyLight.shadow.camera.bottom = -5.2;
-      keyLight.shadow.bias = -0.0003;
-      keyLight.shadow.normalBias = 0.018;
-      keyLight.shadow.radius = 2.4;
+      keyLight.shadow.bias = -0.00035;
+      keyLight.shadow.normalBias = 0.022;
+      keyLight.shadow.radius = 4.6;
       this.scene.add(keyLight);
 
-      // Luz lateral derecha para realzar biseles plateados del protector y grabado de campana
-      const fillRight = new THREE.DirectionalLight(0xfff0d8, 1.15);
-      fillRight.position.set(9.2, 3.8, 7.4);
-      fillRight.castShadow = true;
-      fillRight.shadow.mapSize.set(1024, 1024);
-      fillRight.shadow.camera.near = 2;
-      fillRight.shadow.camera.far = 24;
-      fillRight.shadow.camera.left = -4.2;
-      fillRight.shadow.camera.right = 4.5;
-      fillRight.shadow.camera.top = 6.0;
-      fillRight.shadow.camera.bottom = -5.0;
-      fillRight.shadow.bias = -0.00035;
-      fillRight.shadow.normalBias = 0.02;
-      fillRight.shadow.radius = 2.8;
+      // Relleno lateral derecho suave (sin segunda sombra dura) para modelar volumen y grabado
+      const fillRight = new THREE.DirectionalLight(0xfff2df, 0.78);
+      fillRight.position.set(8.6, 4.2, 8.0);
       this.scene.add(fillRight);
 
-      // Contraluz limpio superior-trasero para recortar cantos metálicos
-      const rimBack = new THREE.DirectionalLight(0xdbe8fa, 0.82);
-      rimBack.position.set(1.5, 9.5, -9.5);
+      // Contraluz suave superior-trasero para perfilar la silueta sin quemar cantos
+      const rimBack = new THREE.DirectionalLight(0xe6eef9, 0.5);
+      rimBack.position.set(1.6, 9.2, -9.2);
       this.scene.add(rimBack);
 
-      // Rebote cálido inferior de madera
-      const floorWarm = new THREE.DirectionalLight(0xdc9e58, 0.48);
-      floorWarm.position.set(0.5, -9.5, 4.5);
+      // Rebote cálido inferior de madera para iluminar la curva del codo
+      const floorWarm = new THREE.DirectionalLight(0xdca86c, 0.44);
+      floorWarm.position.set(0.6, -9.2, 5.2);
       this.scene.add(floorWarm);
     }
 
@@ -637,21 +643,23 @@
       ]);
       this.neckRadiusAtT = (t) => 0.134 + t * (0.212 - 0.134);
 
+      // Curva de codo y campana con apertura diagonal real fiel al saxofón alto Yamaha
       this.bowBellCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0.0, -2.86, 0),
-        new THREE.Vector3(0.14, -3.88, 0),
-        new THREE.Vector3(0.76, -4.22, 0),
-        new THREE.Vector3(1.40, -3.86, 0),
-        new THREE.Vector3(1.56, -2.74, 0),
-        new THREE.Vector3(1.75, -1.52, 0),
-        new THREE.Vector3(2.02, -0.34, 0)
+        new THREE.Vector3(0.0,  -2.86, 0),
+        new THREE.Vector3(0.12, -3.86, 0),
+        new THREE.Vector3(0.74, -4.22, 0),
+        new THREE.Vector3(1.36, -3.84, 0),
+        new THREE.Vector3(1.50, -2.74, 0),
+        new THREE.Vector3(1.62, -1.58, 0),
+        new THREE.Vector3(1.80, -0.84, 0),
+        new THREE.Vector3(2.14, -0.44, 0)
       ]);
+      // Perfil C2 continuo (sin quiebres ni pinzamientos) con campana acampanada elegante
       this.bowBellRadiusAtT = (t) => {
-        if (t < 0.62) {
-          return 0.478 + (t / 0.62) * (0.71 - 0.478);
-        }
-        const k = (t - 0.62) / 0.38;
-        return 0.71 + Math.pow(k, 2.26) * 0.55;
+        const cone = 0.478 + t * 0.255;
+        const u = Math.max(0, (t - 0.56) / 0.44);
+        const flare = u * u * u * 0.31;
+        return cone + flare;
       };
 
       const p0 = this.neckCurve.getPointAt(0);
@@ -1706,40 +1714,47 @@
     _buildBowBellAndFiligreeGuards() {
       const group = new THREE.Group();
 
-      // Malla de alta definición (112×72) para lucir el Normal Map 2K del grabado floral
+      // Malla de alta definición (128×76) totalmente lisa para codo y campana diagonal
       const bowBellMesh = new THREE.Mesh(
-        createConicalTube(this.bowBellCurve, 112, 72, this.bowBellRadiusAtT),
+        createConicalTube(this.bowBellCurve, 128, 76, this.bowBellRadiusAtT),
         this.mats.brassBell
       );
       group.add(bowBellMesh);
 
-      const innerBellCurve = new THREE.CatmullRomCurve3([
-        this.bowBellCurve.getPointAt(0.68),
-        this.bowBellCurve.getPointAt(0.85),
-        this.bowBellCurve.getPointAt(1.0)
-      ]);
+      // Revestimiento interior concéntrico exacto acompañando toda la boca diagonal de la campana
+      const innerBellPts = [];
+      for (let i = 0; i <= 10; i++) {
+        const t = 0.64 + (i / 10) * 0.36;
+        innerBellPts.push(this.bowBellCurve.getPointAt(t));
+      }
+      const innerBellCurve = new THREE.CatmullRomCurve3(innerBellPts);
       group.add(
         new THREE.Mesh(
-          createConicalTube(innerBellCurve, 36, 56, (t) => 0.72 + Math.pow(t, 2.22) * 0.52),
+          createConicalTube(
+            innerBellCurve,
+            44,
+            64,
+            (s) => this.bowBellRadiusAtT(0.64 + s * 0.36) - 0.016
+          ),
           this.mats.bellInner
         )
       );
 
-      // Labio enrollado de la boca de la campana
+      // Labio enrollado continuo en el corte diagonal de la boca de la campana
       const bellEnd = this.bowBellCurve.getPointAt(1.0);
       const bellTan = this.bowBellCurve.getTangentAt(1.0).normalize();
       const bellRim = new THREE.Mesh(
-        new THREE.TorusGeometry(this.bowBellRadiusAtT(1.0) + 0.01, 0.058, 24, 64),
+        new THREE.TorusGeometry(this.bowBellRadiusAtT(1.0) - 0.004, 0.044, 24, 72),
         this.mats.brassHardware
       );
       bellRim.position.copy(bellEnd);
       bellRim.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), bellTan);
       group.add(bellRim);
 
-      // Abrazadera desmontable entre codo y campana + refuerzo inferior (bow guard strip)
-      const bellJointPt = this.bowBellCurve.getPointAt(0.6);
+      // Abrazadera desmontable entre codo y campana
+      const bellJointPt = this.bowBellCurve.getPointAt(0.60);
       const bellJoint = new THREE.Mesh(
-        new THREE.TorusGeometry(this.bowBellRadiusAtT(0.6) + 0.014, 0.04, 16, 48),
+        new THREE.TorusGeometry(this.bowBellRadiusAtT(0.60) + 0.012, 0.036, 16, 48),
         this.mats.brassHardware
       );
       bellJoint.position.copy(bellJointPt);
@@ -1749,8 +1764,8 @@
       // Abrazadera circular decorativa cuerpo-campana (pared a pared sin colisión)
       const braceY = -1.86;
       const xBodyWall = this._bodyRadiusAtY(braceY);
-      const bellPtAtBrace = this.bowBellCurve.getPointAt(0.75);
-      const xBellWall = bellPtAtBrace.x - this.bowBellRadiusAtT(0.75);
+      const bellPtAtBrace = this.bowBellCurve.getPointAt(0.74);
+      const xBellWall = bellPtAtBrace.x - this.bowBellRadiusAtT(0.74);
       const braceLen = Math.max(0.18, xBellWall - xBodyWall);
       const braceMidX = (xBodyWall + xBellWall) * 0.5;
 
@@ -2368,9 +2383,9 @@
         this.drawerOffsetY = 0;
       } else if (isMobileBottomSheet) {
         this.drawerOffsetX = 0;
-        this.drawerOffsetY = -1.85;
+        this.drawerOffsetY = -1.7;
       } else {
-        this.drawerOffsetX = 1.1;
+        this.drawerOffsetX = 0.95;
         this.drawerOffsetY = 0;
       }
     }

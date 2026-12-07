@@ -1,8 +1,8 @@
 /* ==========================================================================
    CONTROLADOR INTERACTIVO FULLSCREEN (app.js)
-   Conecta el saxofón alto fotorrealista 2K, el sistema real de ejecución con
-   las 21 teclas y 10 varillas articuladas, el flujo de viento celeste, el
-   motor de sonido en Mi♭, la partitura interactiva y paneles iOS Liquid Glass.
+   Conecta el saxofón alto fotorrealista 2K, las 21 teclas y 10 varillas
+   articuladas, categorías UX ordenadas, flujo de viento celeste, sonido en
+   Mi♭, partitura oscura y paneles iOS 26 Liquid Glass gris hierro oscuro.
    ========================================================================== */
 
 const viewport = document.getElementById("viewport");
@@ -38,7 +38,6 @@ const satHole = document.getElementById("sat-hole");
 const satRegister = document.getElementById("sat-register");
 const satWavePath = document.getElementById("sat-wave-path");
 
-// Fotografía del estudio de música de los años 80 como fondo con desenfoque suave
 if (studioBackdrop && window.STUDIO_ENV_DATA_URI) {
   studioBackdrop.style.backgroundImage = `url("${window.STUDIO_ENV_DATA_URI}")`;
 }
@@ -53,7 +52,7 @@ TECLAS_EJECUCION.forEach((t) => {
   }
 });
 
-// Nombres legibles de cada una de las 22 chimeneas/salidas acústicas
+// Nombres legibles de las salidas acústicas
 const NOMBRES_ESCAPE_CAZOLETA = {
   cup_palm_F: "Palma Fa",
   cup_side_E: "Lateral Mi",
@@ -78,13 +77,29 @@ const NOMBRES_ESCAPE_CAZOLETA = {
   campana_boca: "Campana"
 };
 
+// Catálogo descriptivo de las 10 varillas móviles para la pestaña "Varillas"
+const CATALOGO_VARILLAS = [
+  { id: "rod_upper_stack", nombre: "Eje frontal superior", teclas: ["frontF", "k1", "bis", "k2", "k3"], desc: "Cazoletas Si, Do auxiliar, La y Sol", hl: "si" },
+  { id: "rod_lower_stack", nombre: "Eje frontal inferior", teclas: ["k4", "k5", "k6"], desc: "Cazoletas Fa, puente Fa♯, Mi y Re", hl: "fa" },
+  { id: "rod_octave", nombre: "Varilla doble octava", teclas: ["oct"], desc: "Balancín automático cuerpo / tudel", hl: "octava" },
+  { id: "rod_palm", nombre: "Varilla llaves de palma", teclas: ["palmD", "palmEb", "palmF"], desc: "Chimeneas agudas Re6, Mi♭6 y Fa6", hl: "palma" },
+  { id: "rod_side_keys", nombre: "Varilla llaves laterales", teclas: ["sideBb", "sideC", "sideE"], desc: "Palancas derechas Si♭, Do y Mi ag.", hl: "laterales" },
+  { id: "rod_gsharp", nombre: "Eje articulado Sol♯", teclas: ["gSharp"], desc: "Puente retenido por la mano derecha", hl: "menique" },
+  { id: "rod_low_Eb", nombre: "Varilla Mi♭ grave", teclas: ["lowEb"], desc: "Cazoleta grande en la base del cuerpo", hl: "menique" },
+  { id: "rod_low_C", nombre: "Varilla Do grave", teclas: ["lowC"], desc: "Transmisión larga hasta el codo", hl: "codo" },
+  { id: "rod_bell_lowB", nombre: "Varilla campana Si / Do♯", teclas: ["lowB", "lowCsharp", "lowBb"], desc: "Arrastrada también por Si♭ grave", hl: "campana_grave" },
+  { id: "rod_bell_lowBb", nombre: "Varilla campana Si♭", teclas: ["lowBb"], desc: "Cazoleta mayor del extremo de campana", hl: "campana_grave" }
+];
+
 const estado = {
   panelAbierto: null,   // null | "parte" | "fisonomia" | "mecanica" | "partitura"
   parteActiva: null,
+  tabMecanica: "manos", // "manos" | "escala" | "varillas"
+  tabPartitura: "escala", // "escala" | "tonalidad"
   flujoActivo: false,
   tonalidadId: "do_mayor",
-  modoTeclado: "vivo",  // "vivo" (mantener teclas con ambas manos) | "fijar" (alternar dedos)
-  ultimaTeclaAccionada: null, // { id, presionada }
+  modoTeclado: "vivo",  // "vivo" | "fijar"
+  ultimaTeclaAccionada: null,
   waveFreq: 1.8
 };
 
@@ -104,7 +119,6 @@ function obtenerEstadoAcusticoUI() {
     octavaTexto = "Octava cuerpo (+8ª)";
   }
 
-  // Buscamos si la nota resultante coincide con una de las 30 digitaciones cromáticas
   const digExacta =
     DIGITACIONES_REALES.find(
       (d) =>
@@ -168,11 +182,11 @@ function actualizarTooltipTecla(touchId, clientX, clientY) {
   `;
   touchTooltip.hidden = false;
 
-  const pad = 14;
-  const w = 236;
-  const h = 76;
-  const x = Math.min(window.innerWidth - w - pad, Math.max(pad, clientX + 16));
-  const y = Math.min(window.innerHeight - h - pad, Math.max(pad, clientY - 18));
+  const pad = 12;
+  const w = 224;
+  const h = 68;
+  const x = Math.min(window.innerWidth - w - pad, Math.max(pad, clientX + 14));
+  const y = Math.min(window.innerHeight - h - pad, Math.max(pad, clientY - 16));
   touchTooltip.style.transform = `translate3d(${x}px, ${y}px, 0)`;
 }
 
@@ -222,7 +236,7 @@ const saxo3D = new Saxo3D(canvasHost, {
 canvasHost.addEventListener("pointerdown", ocultarTooltipTecla);
 
 /* --------------------------------------------------------------------------
-   1. BOTONES DE LA BARRA LATERAL IZQUIERDA
+   1. BOTONES COMPACTOS DE LA BARRA LATERAL IZQUIERDA
    -------------------------------------------------------------------------- */
 function crearBotonesLaterales() {
   railParts.innerHTML = "";
@@ -353,7 +367,7 @@ function conectarReferenciasClicables() {
 }
 
 /* --------------------------------------------------------------------------
-   2. PANELES FLOTANTES iOS 26 LIQUID GLASS
+   2. PANELES FLOTANTES iOS 26 LIQUID GLASS GRIS HIERRO OSCURO
    -------------------------------------------------------------------------- */
 function abrirParte(idParte) {
   const parte = PARTES_SAXO.find((item) => item.id === idParte);
@@ -427,9 +441,7 @@ function abrirFisonomia() {
     <p class="drawer-subtitle">${FISONOMIA_GENERAL.subtitulo}</p>
     <div class="drawer-rule"></div>
     <p class="drawer-tip"><span class="drawer-tip__dot"></span>Tocá cualquier pieza resaltada para iluminarla en el saxofón</p>
-    <p class="drawer-subtitle" style="color: #08080a; font-weight: 600;">
-      ${enriquecerConReferencias(FISONOMIA_GENERAL.intro)}
-    </p>
+    <p class="drawer-intro">${enriquecerConReferencias(FISONOMIA_GENERAL.intro)}</p>
     ${tarjetasHtml}
   `;
   drawerBody.scrollTop = 0;
@@ -440,20 +452,52 @@ function abrirFisonomia() {
 }
 
 /* --------------------------------------------------------------------------
-   2A. PANEL «TOCAR CON LAS TECLAS» (21 TECLAS REALES + VARILLAS Y ACOPLAMIENTOS)
+   2A. PANEL «TOCAR TECLAS» ORGANIZADO EN 3 CATEGORÍAS (Manos / Escala / Varillas)
    -------------------------------------------------------------------------- */
 const GRUPOS_MANO_IZQ = [
   { id: "pulgar_izq", titulo: "Pulgar" },
   { id: "frontal_izq", titulo: "Nácares frontales" },
-  { id: "palma_izq", titulo: "Llaves de palma (agudos)" },
+  { id: "palma_izq", titulo: "Palma (agudos)" },
   { id: "menique_izq", titulo: "Mesa de meñique" }
 ];
 
 const GRUPOS_MANO_DER = [
   { id: "frontal_der", titulo: "Nácares frontales" },
   { id: "lateral_der", titulo: "Llaves laterales" },
-  { id: "menique_der", titulo: "Rodillos de meñique" }
+  { id: "menique_der", titulo: "Meñique (rodillos)" }
 ];
+
+const REGISTROS_ESCALA = [
+  { titulo: "Registro grave (Si♭3 – Re4)", filtro: (d) => d.midi <= 62 },
+  { titulo: "Registro medio (Mi♭4 – Do♯5)", filtro: (d) => d.midi >= 63 && d.midi <= 73 },
+  { titulo: "Registro agudo y palma (Re5 – Fa6)", filtro: (d) => d.midi >= 74 }
+];
+
+function construirGrillaPorRegistros(digitacionActivaId, attrName) {
+  return REGISTROS_ESCALA.map((reg) => {
+    const botones = DIGITACIONES_REALES.filter(reg.filtro)
+      .map(
+        (dig) => `
+          <button
+            type="button"
+            class="note-pill ${digitacionActivaId === dig.id ? "is-active" : ""}"
+            ${attrName}="${dig.id}"
+            title="Aplicar digitación real de ${dig.etiqueta}"
+          >
+            ${dig.etiqueta}
+          </button>
+        `
+      )
+      .join("");
+
+    return `
+      <div class="register-section">
+        <span class="register-section__title">${reg.titulo}</span>
+        <div class="chromatic-grid">${botones}</div>
+      </div>
+    `;
+  }).join("");
+}
 
 function abrirPanelMecanica() {
   if (estado.panelAbierto === "mecanica") {
@@ -463,7 +507,7 @@ function abrirPanelMecanica() {
 
   estado.panelAbierto = "mecanica";
   estado.parteActiva = null;
-  saxo3D.focusPart(null, { targetX: 0.22, targetY: 0.28, yaw: 0.14, pitch: 0.03, dist: 11.8 });
+  saxo3D.focusPart(null, { targetX: 0.22, targetY: 0.28, yaw: 0.12, pitch: 0.03, dist: 12.0 });
 
   if (!estado.flujoActivo) {
     estado.flujoActivo = true;
@@ -471,7 +515,7 @@ function abrirPanelMecanica() {
     actualizarVisibilidadFlujo();
   }
 
-  drawerKicker.textContent = "Ejecución real · 21 teclas y varillas";
+  drawerKicker.textContent = "Ejecución real · 21 teclas";
   drawerKicker.className = "bubble-tag bubble-tag--yellow";
 
   renderizarPanelMecanica(true);
@@ -490,7 +534,6 @@ function construirColumnaManoHtml(tituloMano, gruposDef, pressedSet) {
           const isPressed = pressedSet.has(t.id);
           if (isPressed) activasMano++;
 
-          // Acoplamiento físico real: Si♭ grave arrastra la espátula de Si grave; Bis cierra puente de 1·Si
           const isCoupled =
             !isPressed &&
             ((t.id === "lowB" && pressedSet.has("lowBb")) ||
@@ -543,42 +586,89 @@ function renderizarPanelMecanica(resetScroll) {
   const ac = obtenerEstadoAcusticoUI();
   const pressedSet = new Set(ac.teclasPresionadas);
 
-  let tituloMecanico = "Articulación activa de varillas y zapatillas";
+  let tituloMecanico = "Articulación activa";
   let detalleMecanico = ac.explicacionViva;
-
   if (estado.ultimaTeclaAccionada && MAPA_TECLAS_ID[estado.ultimaTeclaAccionada.id]) {
     const tInfo = MAPA_TECLAS_ID[estado.ultimaTeclaAccionada.id];
     const verbo = estado.ultimaTeclaAccionada.presionada ? "Presionada" : "Liberada";
-    tituloMecanico = `${tInfo.etiqueta} (${verbo} · ${tInfo.dedo})`;
+    tituloMecanico = `${tInfo.etiqueta} (${verbo})`;
     detalleMecanico = tInfo.accionMecanica;
   }
 
-  const colIzqHtml = construirColumnaManoHtml("Mano izquierda", GRUPOS_MANO_IZQ, pressedSet);
-  const colDerHtml = construirColumnaManoHtml("Mano derecha", GRUPOS_MANO_DER, pressedSet);
+  let contenidoTabHtml = "";
 
-  const botonesCromaticos = DIGITACIONES_REALES.map(
-    (dig) => `
-      <button
-        type="button"
-        class="note-pill ${ac.digitacionId === dig.id ? "is-active" : ""}"
-        data-fingering-id="${dig.id}"
-        title="Colocar dedos reales para ${dig.etiqueta}"
-      >
-        ${dig.etiqueta}
-      </button>
-    `
-  ).join("");
+  if (estado.tabMecanica === "manos") {
+    const colIzqHtml = construirColumnaManoHtml("Mano izq.", GRUPOS_MANO_IZQ, pressedSet);
+    const colDerHtml = construirColumnaManoHtml("Mano der.", GRUPOS_MANO_DER, pressedSet);
+    contenidoTabHtml = `
+      <div class="mode-bar">
+        <div class="mode-switch" role="group" aria-label="Modo de teclado físico">
+          <button
+            type="button"
+            class="mode-chip ${estado.modoTeclado === "vivo" ? "is-active" : ""}"
+            data-kbd-mode="vivo"
+          >
+            Teclado: en vivo
+          </button>
+          <button
+            type="button"
+            class="mode-chip ${estado.modoTeclado === "fijar" ? "is-active" : ""}"
+            data-kbd-mode="fijar"
+          >
+            Teclado: fijar
+          </button>
+        </div>
+        <button type="button" id="btn-release-all" class="release-btn" title="Soltar todos los dedos (Do♯5)">
+          Soltar
+        </button>
+      </div>
+
+      <div class="hands-board">
+        ${colIzqHtml}
+        ${colDerHtml}
+      </div>
+
+      <div class="mech-readout">
+        <strong id="mech-readout-title">${tituloMecanico}</strong>
+        <p id="mech-readout-desc">${detalleMecanico}</p>
+      </div>
+    `;
+  } else if (estado.tabMecanica === "escala") {
+    contenidoTabHtml = `
+      <div class="drawer-block" style="display:flex;flex-direction:column;gap:9px;">
+        ${construirGrillaPorRegistros(ac.digitacionId, "data-fingering-id")}
+      </div>
+    `;
+  } else {
+    const filasVarillas = CATALOGO_VARILLAS.map((v) => {
+      const activa = v.teclas.some((tid) => pressedSet.has(tid));
+      return `
+        <button type="button" class="rod-item ${activa ? "is-moving" : ""}" data-rod-focus="${v.hl}" style="width:100%;text-align:left;cursor:pointer;">
+          <span>
+            <span class="rod-item__name">${v.nombre}</span>
+            <span class="rod-item__sub">${v.desc}</span>
+          </span>
+          <span class="rod-badge">${activa ? "Girando" : "Reposo"}</span>
+        </button>
+      `;
+    }).join("");
+
+    contenidoTabHtml = `
+      <div class="mech-readout">
+        <strong>Acoplamientos y flujo actual</strong>
+        <p>${ac.explicacionViva}</p>
+      </div>
+      <div class="rods-list">${filasVarillas}</div>
+    `;
+  }
 
   drawerBody.innerHTML = `
     <h2 class="drawer-title">Tocar con las teclas</h2>
-    <p class="drawer-subtitle">
-      Accioná las 21 teclas reales sobre el saxofón, en este tablero de dos manos o con el teclado de tu computadora para ver girar cada varilla y abrir o sellar las zapatillas.
-    </p>
 
     <div class="live-note-banner">
       <div class="live-note-banner__top">
-        <span class="live-note-banner__pitch">${ac.escrita} <small style="font-size:0.82rem;font-weight:700;">(${ac.cifrado})</small></span>
-        <span class="live-note-banner__concert">Suena ${ac.concierto} · ${ac.freqHz.toFixed(1)} Hz</span>
+        <span class="live-note-banner__pitch">${ac.escrita} <small style="font-size:0.75rem;font-weight:600;color:var(--text-secondary);">(${ac.cifrado})</small></span>
+        <span class="live-note-banner__concert">Concierto ${ac.concierto} · ${ac.freqHz.toFixed(1)} Hz</span>
       </div>
       <div class="live-note-chips">
         <span class="live-chip ${ac.octavaAbierta ? "live-chip--pink" : ""}">${ac.octavaTexto}</span>
@@ -592,49 +682,31 @@ function renderizarPanelMecanica(resetScroll) {
       </div>
     </div>
 
-    <div class="mode-bar">
-      <div class="mode-switch" role="group" aria-label="Comportamiento del teclado físico">
-        <button
-          type="button"
-          class="mode-chip ${estado.modoTeclado === "vivo" ? "is-active" : ""}"
-          data-kbd-mode="vivo"
-          title="Mantené pulsadas varias teclas del teclado como con ambas manos"
-        >
-          Teclado: en vivo
-        </button>
-        <button
-          type="button"
-          class="mode-chip ${estado.modoTeclado === "fijar" ? "is-active" : ""}"
-          data-kbd-mode="fijar"
-          title="Cada pulsación fija o suelta ese dedo"
-        >
-          Teclado: fijar
-        </button>
-      </div>
-      <button type="button" id="btn-release-all" class="release-btn" title="Levantar todos los dedos (Do♯5 abierto)">
-        Soltar teclas
+    <div class="panel-tabs" role="tablist" aria-label="Categorías de ejecución">
+      <button type="button" class="panel-tab ${estado.tabMecanica === "manos" ? "is-active" : ""}" data-mech-tab="manos">
+        Manos (21)
+      </button>
+      <button type="button" class="panel-tab ${estado.tabMecanica === "escala" ? "is-active" : ""}" data-mech-tab="escala">
+        Escala (30)
+      </button>
+      <button type="button" class="panel-tab ${estado.tabMecanica === "varillas" ? "is-active" : ""}" data-mech-tab="varillas">
+        Varillas (10)
       </button>
     </div>
 
-    <div class="hands-board">
-      ${colIzqHtml}
-      ${colDerHtml}
-    </div>
-
-    <div class="mech-readout">
-      <strong id="mech-readout-title">${tituloMecanico}</strong>
-      <p id="mech-readout-desc">${detalleMecanico}</p>
-    </div>
-
-    <div class="drawer-block">
-      <h3>Digitaciones reales completas (Si♭3 a Fa6)</h3>
-      <div class="chromatic-grid">${botonesCromaticos}</div>
-    </div>
+    ${contenidoTabHtml}
   `;
 
   drawerBody.scrollTop = prevScroll;
 
   conectarControlesAudioPanel(renderizarPanelMecanica);
+
+  drawerBody.querySelectorAll("[data-mech-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      estado.tabMecanica = btn.dataset.mechTab;
+      renderizarPanelMecanica(true);
+    });
+  });
 
   const btnRelease = document.getElementById("btn-release-all");
   if (btnRelease) {
@@ -684,6 +756,12 @@ function renderizarPanelMecanica(resetScroll) {
       notificarCambioMecanico(1.05);
     });
   });
+
+  drawerBody.querySelectorAll("[data-rod-focus]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      saxo3D.highlightTarget(btn.dataset.rodFocus);
+    });
+  });
 }
 
 function conectarControlesAudioPanel(reRenderFn) {
@@ -697,7 +775,7 @@ function conectarControlesAudioPanel(reRenderFn) {
         actualizarBotonSonido();
       }
       if (saxAudio.isSustaining()) saxAudio.stop(0.05);
-      reproducirNotaActual(1.25);
+      reproducirNotaActual(1.2);
       if (reRenderFn) reRenderFn();
     });
   }
@@ -725,10 +803,9 @@ function conectarControlesAudioPanel(reRenderFn) {
 }
 
 /* --------------------------------------------------------------------------
-   2B. APARTADO GRÁFICO DE PARTITURA, PENTAGRAMA Y TONALIDAD EN Mi♭
+   2B. PARTITURA EN MODO OSCURO, PENTAGRAMA Y TONALIDAD EN Mi♭
    -------------------------------------------------------------------------- */
 function renderizarPentagramaSvg(nota, tonalidad) {
-  // Línea inferior Mi4 (step 0) en y = 108; paso diatónico de 5.2px para alojar hasta Fa6 (step 15)
   const stepToY = (step) => 108 - step * 5.2;
   const noteY = stepToY(nota.staffStep);
   const noteX = 232;
@@ -737,7 +814,6 @@ function renderizarPentagramaSvg(nota, tonalidad) {
     .map((s) => `<line class="staff-line" x1="14" y1="${stepToY(s)}" x2="326" y2="${stepToY(s)}" />`)
     .join("");
 
-  // Líneas adicionales debajo de Mi4 (-2) o por encima de Fa5 (10, 12, 14)
   const adicionales = [];
   if (nota.staffStep <= -2) {
     for (let s = -2; s >= nota.staffStep; s -= 2) {
@@ -772,15 +848,14 @@ function renderizarPentagramaSvg(nota, tonalidad) {
   return `
     <svg class="staff-svg" viewBox="0 0 340 148" role="img" aria-label="Pentagrama en clave de Sol mostrando ${nota.escrita}">
       ${lineasBase}
-      <!-- Clave de Sol vectorial anclada sobre la 2ª línea Sol4 -->
-      <g transform="translate(0, 20)" fill="none" stroke="#0a0a0c" stroke-linecap="round" stroke-linejoin="round">
+      <g transform="translate(0, 20)">
         <path
-          stroke-width="2.4"
+          class="staff-clef-path"
           d="M 44 102 C 36 105, 31 99, 34 94 C 37 90, 42 93, 40 97
              M 44 102 L 48 25 C 49 18, 56 18, 56 26 C 56 38, 34 52, 34 69
              C 34 83, 46 89, 55 83 C 62 78, 61 67, 52 65 C 44 63, 40 70, 44 76"
         />
-        <circle cx="37.5" cy="96.5" r="2.6" fill="#0a0a0c" stroke="none" />
+        <circle class="staff-clef-dot" cx="37.5" cy="96.5" r="2.6" />
       </g>
       ${armaduraSvg}
       ${adicionales.join("")}
@@ -815,18 +890,6 @@ function renderizarPanelPartitura(resetScroll) {
   const tonalidad =
     TONALIDADES_SAXO.find((t) => t.id === estado.tonalidadId) || TONALIDADES_SAXO[0];
 
-  const botonesNotas = DIGITACIONES_REALES.map(
-    (d) => `
-      <button
-        type="button"
-        class="note-pill ${nota.digitacionId === d.id ? "is-active" : ""}"
-        data-score-note="${d.id}"
-      >
-        ${d.etiqueta}
-      </button>
-    `
-  ).join("");
-
   const octPressed = saxo3D.getPressedTouches().includes("oct");
 
   const botonesTonalidad = TONALIDADES_SAXO.map(
@@ -842,12 +905,31 @@ function renderizarPanelPartitura(resetScroll) {
     `
   ).join("");
 
+  const contenidoSubTab =
+    estado.tabPartitura === "escala"
+      ? `
+        <div class="drawer-block" style="display:flex;flex-direction:column;gap:8px;">
+          ${construirGrillaPorRegistros(nota.digitacionId, "data-score-note")}
+          <button
+            type="button"
+            id="btn-score-octave"
+            class="octave-toggle ${octPressed ? "is-open" : ""}"
+          >
+            <span>Pulgar de octava</span>
+            <span>${nota.octavaTexto}</span>
+          </button>
+        </div>
+      `
+      : `
+        <div class="drawer-block">
+          <h3>Tonalidad y armadura de clave</h3>
+          <div class="tonality-grid">${botonesTonalidad}</div>
+          <p style="margin-top: 8px;">${tonalidad.explicacion}</p>
+        </div>
+      `;
+
   drawerBody.innerHTML = `
     <h2 class="drawer-title">Partitura y tonalidad</h2>
-    <p class="drawer-subtitle">
-      Mirá en tiempo real dónde se escribe cada digitación en el pentagrama y qué nota real suena en concierto.
-    </p>
-    <div class="drawer-rule"></div>
 
     <div class="staff-card">
       ${renderizarPentagramaSvg(nota, tonalidad)}
@@ -860,7 +942,7 @@ function renderizarPanelPartitura(resetScroll) {
         <span class="pitch-box__meta">Cifrado ${nota.cifrado} · ${nota.octavaTexto}</span>
       </div>
       <div class="pitch-box">
-        <span class="pitch-box__label">Sonido real (Concierto)</span>
+        <span class="pitch-box__label">Concierto (real)</span>
         <strong class="pitch-box__value">${nota.concierto}</strong>
         <span class="pitch-box__meta">${nota.cifradoConcierto} · ${nota.freqHz.toFixed(1)} Hz</span>
       </div>
@@ -873,29 +955,28 @@ function renderizarPanelPartitura(resetScroll) {
       </button>
     </div>
 
-    <div class="drawer-block">
-      <h3>Registro cromático en el saxofón (Si♭3 a Fa6)</h3>
-      <div class="chromatic-grid">${botonesNotas}</div>
-      <button
-        type="button"
-        id="btn-score-octave"
-        class="octave-toggle ${octPressed ? "is-open" : ""}"
-      >
-        <span>Tecla de pulgar de octava</span>
-        <span>${nota.octavaTexto}</span>
+    <div class="panel-tabs" style="grid-template-columns: 1fr 1fr;" role="tablist" aria-label="Secciones de partitura">
+      <button type="button" class="panel-tab ${estado.tabPartitura === "escala" ? "is-active" : ""}" data-score-tab="escala">
+        Escala cromática (30)
+      </button>
+      <button type="button" class="panel-tab ${estado.tabPartitura === "tonalidad" ? "is-active" : ""}" data-score-tab="tonalidad">
+        Tonalidades (${tonalidad.escrita})
       </button>
     </div>
 
-    <div class="drawer-block">
-      <h3>Tonalidad y armadura de clave</h3>
-      <div class="tonality-grid">${botonesTonalidad}</div>
-      <p style="margin-top: 8px;">${tonalidad.explicacion}</p>
-    </div>
+    ${contenidoSubTab}
   `;
 
   drawerBody.scrollTop = prevScroll;
 
   conectarControlesAudioPanel(renderizarPanelPartitura);
+
+  drawerBody.querySelectorAll("[data-score-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      estado.tabPartitura = btn.dataset.scoreTab;
+      renderizarPanelPartitura(true);
+    });
+  });
 
   drawerBody.querySelectorAll("[data-score-note]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -992,8 +1073,6 @@ function actualizarSatelitesFlujo() {
   if (!estado.flujoActivo) return;
 
   const ac = obtenerEstadoAcusticoUI();
-
-  // Escalamos la velocidad visual del osciloscopio según la frecuencia real (138 Hz .. 932 Hz)
   estado.waveFreq = Math.max(0.78, Math.min(3.6, ac.freqHz / 165));
 
   satBadge.textContent = ac.openOctNeck
@@ -1129,4 +1208,4 @@ actualizarVisibilidadFlujo();
 actualizarBotonSonido();
 animarOndaSatelite();
 
-console.log("Saxofón Alto · Motor PBR 2K y sistema real de 21 teclas cargado correctamente.");
+console.log("Saxofón Alto · Liquid Glass gris hierro oscuro y motor 2K suave cargado.");
